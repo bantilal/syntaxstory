@@ -99,9 +99,6 @@ h1.display { max-width:420px; text-wrap:balance; }
 .fakeslider { height:8px; border-radius:99px; box-shadow:var(--well-1); margin:14px 0 4px; position:relative; }
 .fakeslider i { display:block; height:100%; width:62%; background:var(--accent); border-radius:99px; position:relative; }
 .fakeslider i::after { content:""; position:absolute; right:-9px; top:-8px; width:12px; height:12px; border-radius:50%; background:var(--accent); border:6px solid var(--surface); box-shadow:var(--ex-1); }
-/* Laptop screens (often 125% or 150% Windows scaling): show the same design a little smaller.
-   Everything scales together, so proportions stay as designed. Phones and large monitors are unchanged. */
-@media (min-width:961px) and (max-width:1700px) { html:has(.footer) { zoom:.8; } }
 /* Usability polish: same design, easier to use. */
 .header { position:sticky; top:0; z-index:var(--z-4); background:var(--surface); padding-top:var(--sp-3); padding-bottom:var(--sp-3); }
 html:has(.footer) { scroll-padding-top:90px; }
@@ -120,3 +117,16 @@ a.chip:active, a.row:active, a.tile:active { box-shadow:var(--press); }
 .stack .a { left:24px; top:8px; }
 .stack .b { top:164px; }
 .stack .note { left:48px; bottom:12px; }
+/* ONE SIZING RULE FOR ALL SCREENS (design is unchanged, only its size)
+   Phones and tablets (up to 960px): full width, normal size.
+   Desktop: content always takes the same 84% share of the screen (also with browser zoom),
+   and the text/card size steps with the screen width. Percentages are used, not vw,
+   because vw is also multiplied by zoom. */
+@media (min-width:961px) {
+  html:has(.footer) .container { max-width:84%; }
+  html:has(.footer) .footer .container { max-width:84%; }
+  .stack { width:100%; max-width:460px; justify-self:end; }
+}
+@media (min-width:961px) and (max-width:1700px) { html:has(.footer) { zoom:.8; } }
+@media (min-width:2300px) { html:has(.footer) { zoom:1.25; } }
+@media (min-width:3400px) { html:has(.footer) { zoom:1.75; } }
