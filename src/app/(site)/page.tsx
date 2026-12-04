@@ -26,7 +26,7 @@ export default async function Home() {
   // Design page 12: four tiles, with Text and Student sharing one.
   const of = (...slugs: string[]) => live.filter((t) => slugs.includes(t.category_slug));
   const SHORT: Record<string, string> = { 'emi-calculator': 'EMI', 'sip-calculator': 'SIP', 'gst-calculator': 'GST', 'fd-calculator': 'FD', 'resize-image': 'resize', 'compress-image': 'compress', 'merge-pdf': 'merge', 'word-counter': 'counter', 'age-calculator': 'age', 'percentage-calculator': 'percentage', 'photo-signature-resizer': 'photo' };
-  const short = (list: typeof live) => list.slice(0, 3).map((t) => SHORT[t.slug] ?? t.name).join(', ');
+  const short = (list: typeof live) => list.slice(0, 4).map((t) => SHORT[t.slug] ?? t.name).join(', ');
   const tiles = cats.filter((c) => c.slug !== 'student').map((c) => {
     const merged = c.slug === 'text';
     const mine = merged ? of('text', 'student') : of(c.slug);
