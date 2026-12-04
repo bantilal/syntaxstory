@@ -1,0 +1,7 @@
+.lift { transition:transform var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease); }
+@media (hover:hover) { .lift:hover { transform:translateY(-4px); box-shadow:var(--ex-3); } }
+main { animation:fade 120ms ease-out; }
+@keyframes fade { from { opacity:.4; } }
+@keyframes rise { from { opacity:0; transform:translateY(8px); } }
+.rise { animation:rise var(--t-base) var(--ease); }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }

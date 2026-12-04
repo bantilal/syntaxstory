@@ -1,0 +1,21 @@
+/* tokens.css (Q1) change values here only */
+:root {
+  --surface:#E8ECF3; --surface-2:#EFF2F8; --shadow-d:#C3CAD8; --shadow-l:#FFFFFF;
+  --text:#1B2A41; --text-muted:#566478; --line:#D3DAE6;
+  --accent:#0F766E; --accent-2:#4C3FB5; --warn:#B45309; --danger:#B42318; --ok:#15803D;
+  --r-xs:8px; --r-sm:12px; --r-md:20px; --r-lg:28px; --r-pill:999px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px;
+  --glass-bg:linear-gradient(135deg, rgba(255,255,255,.82), rgba(255,255,255,.42));
+  --glass-blur:18px; --persp:1000px; --tilt-max:8deg;
+  --z-0:0; --z-1:10; --z-2:20; --z-3:30; --z-4:40;
+  --ease:cubic-bezier(.22,.8,.3,1); --t-fast:140ms; --t-base:240ms; --t-slow:420ms;
+}
+/* Shadows are repeated on [data-theme] so they pick up that theme's shadow colours. */
+:root, [data-theme] {
+  --ex-1:4px 4px 9px var(--shadow-d), -4px -4px 9px var(--shadow-l);
+  --ex-2:8px 8px 18px var(--shadow-d), -8px -8px 18px var(--shadow-l);
+  --ex-3:14px 14px 30px var(--shadow-d), -14px -14px 30px var(--shadow-l);
+  --well-1:inset 3px 3px 6px var(--shadow-d), inset -3px -3px 6px var(--shadow-l);
+  --well-2:inset 6px 6px 12px var(--shadow-d), inset -6px -6px 12px var(--shadow-l);
+  --press:inset 4px 4px 8px var(--shadow-d), inset -4px -4px 8px var(--shadow-l);
+}

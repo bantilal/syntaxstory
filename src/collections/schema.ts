@@ -1,0 +1,64 @@
+export const SCHEMA = `
+create table if not exists categories (
+  id serial primary key, name text not null, slug text not null unique, h1 text not null default '',
+  description text not null default '', seo_title text not null default '', seo_description text not null default '',
+  icon text not null default 'folder', note text not null default '', sort_order int not null default 0,
+  is_active boolean not null default true);
+create table if not exists tools (
+  id serial primary key, category_id int not null references categories(id), name text not null, slug text not null,
+  short_promise text not null default '', component_key text not null default '', icon text not null default 'calculator',
+  tag text not null default '', seo_title text not null default '', seo_description text not null default '',
+  status text not null default 'draft', visible boolean not null default true, publish_at timestamptz,
+  guide_body text not null default '', formula_text text not null default '', related text not null default '',
+  index_status text not null default 'unknown', version int not null default 1, sort_order int not null default 0,
+  updated_at timestamptz not null default now(), unique (category_id, slug));
+create table if not exists faqs (
+  id serial primary key, scope text not null, ref_id int not null default 0, question text not null,
+  answer text not null, sort_order int not null default 0);
+create table if not exists posts (
+  id serial primary key, title text not null, slug text not null unique, excerpt text not null default '',
+  body text not null default '', category text not null default '', tags text not null default '',
+  tool_id int references tools(id) on delete set null, cover_image text not null default '',
+  seo_title text not null default '', seo_description text not null default '', author text not null default '',
+  source text not null default 'admin', status text not null default 'draft', publish_at timestamptz,
+  version int not null default 1, updated_at timestamptz not null default now());
+create table if not exists versions (
+  id serial primary key, kind text not null, ref_id int not null, version int not null, data text not null,
+  created_at timestamptz not null default now());
+create table if not exists presets (
+  id serial primary key, tool_id int not null references tools(id) on delete cascade, name text not null,
+  width int not null, height int not null, max_kb int not null);
+create table if not exists ad_slots (
+  id serial primary key, code text not null unique, name text not null, size text not null, mobile_size text not null default '',
+  page_type text not null, adsense_slot_id text not null default '', is_enabled boolean not null default true);
+create table if not exists redirects (
+  id serial primary key, from_path text not null unique, to_path text not null, code int not null default 301);
+create table if not exists media (
+  id serial primary key, name text not null, mime text not null, size int not null, alt_text text not null default '',
+  data text not null, created_at timestamptz not null default now());
+create table if not exists messages (
+  id serial primary key, name text not null, email text not null, body text not null, reply text not null default '',
+  status text not null default 'open', created_at timestamptz not null default now());
+create table if not exists users (
+  id serial primary key, name text not null, email text not null unique, password_hash text not null, role text not null,
+  totp_secret text not null default '', totp_enabled boolean not null default false, recovery_codes text not null default '',
+  last_login timestamptz, created_at timestamptz not null default now());
+create table if not exists sessions (
+  token_hash text primary key, user_id int not null references users(id) on delete cascade,
+  verified boolean not null default false, expires_at timestamptz not null);
+create table if not exists site_settings (key text primary key, value text not null);
+create table if not exists page_views (
+  day date not null, path text not null, views int not null default 0, primary key (day, path));
+create table if not exists audit_log (
+  id serial primary key, user_id int references users(id) on delete set null, area text not null, action text not null,
+  target text not null default '', badge text not null default '', created_at timestamptz not null default now());
+create table if not exists rate_limits (key text primary key, count int not null, reset_at timestamptz not null);
+-- Hosts like Supabase expose the public schema over a web API. Row level security with no
+-- policies blocks that route; the app connects as the table owner, so it is not affected.
+do $$ declare t record; begin
+  for t in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity loop
+    execute format('alter table public.%I enable row level security', t.relname);
+  end loop;
+end $$;
+`;

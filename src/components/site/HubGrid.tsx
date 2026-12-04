@@ -1,0 +1,25 @@
+'use client';
+import { useState } from 'react';
+import Icon from '../ui/Icon';
+import ToolCard from './ToolCard';
+import type { Tool } from '@/collections/queries';
+
+const GROUPS: Record<string, string[]> = { Loans: ['emi-calculator'], Savings: ['sip-calculator', 'fd-calculator', 'simple-interest'], Tax: ['gst-calculator', 'salary-breakup'] };
+
+export default function HubGrid({ tools, label, title, intro }: { tools: Tool[]; label: string; title: string; intro: string }) {
+  const [text, setText] = useState('');
+  const [group, setGroup] = useState('All');
+  const groups = Object.keys(GROUPS).filter((g) => tools.some((t) => GROUPS[g].includes(t.slug)));
+  const shown = tools.filter((t) => (group === 'All' || GROUPS[group].includes(t.slug)) && `${t.name} ${t.short_promise}`.toLowerCase().includes(text.toLowerCase()));
+  return (
+    <>
+      <div className="hub-head">
+        <div><h1>{title}</h1><p className="muted">{intro}</p></div>
+        <label className="searchbar hub-search"><Icon name="search" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${label} tools`} aria-label={`Search ${label} tools`} /></label>
+      </div>
+      {groups.length > 0 && <div className="chips" style={{ marginBottom: 20 }}>{['All', ...groups].map((g) => <button key={g} className="chip" aria-pressed={g === group} onClick={() => setGroup(g)}>{g}</button>)}</div>}
+      <div className="grid">{shown.map((t) => <ToolCard key={t.id} tool={t} heading="h2" />)}</div>
+      {!shown.length && <p className="empty">No tool matches your search.</p>}
+    </>
+  );
+}

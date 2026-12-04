@@ -1,0 +1,8 @@
+[data-theme="dark"] {
+  --surface:#222B3A; --surface-2:#283243; --shadow-d:#161C27; --shadow-l:#2E3A4E;
+  --text:#E8EEF8; --text-muted:#A3B0C6; --line:#33415A; --accent:#2DD4BF; --accent-2:#A5B4FC;
+  --warn:#FBBF24; --danger:#FCA5A5; --ok:#4ADE80;
+  --glass-bg:linear-gradient(135deg, rgba(46,58,78,.92), rgba(34,43,58,.75));
+  color-scheme:dark;
+}
+[data-theme="dark"] .btn.primary { color:#0B2530; }

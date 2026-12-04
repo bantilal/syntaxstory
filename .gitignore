@@ -1,0 +1,9 @@
+node_modules
+.next
+.data
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+tests/e2e/test-account.local.json
+AGENTS.md

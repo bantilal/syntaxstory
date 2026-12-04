@@ -1,0 +1,4 @@
+@media (prefers-contrast: more) {
+  :root { --ex-1:none; --ex-2:none; --ex-3:none; --well-1:none; --well-2:none; }
+  .card, .btn, .input, .chip, .well, .tile { border:1.5px solid var(--text-muted) !important; }
+}
