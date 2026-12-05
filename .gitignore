@@ -7,3 +7,4 @@ node_modules
 next-env.d.ts
 tests/e2e/test-account.local.json
 AGENTS.md
+.env.netlify

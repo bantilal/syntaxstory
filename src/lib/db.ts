@@ -1,6 +1,7 @@
 // One query function for both real PostgreSQL (DATABASE_URL) and embedded PGlite (local dev).
 import { SCHEMA } from '../collections/schema';
 import { seed } from '../collections/seed';
+import { databaseUrl, urlProblem } from './db-url';
 
 export type Query = <T = any>(text: string, params?: unknown[]) => Promise<T[]>;
 
@@ -9,9 +10,14 @@ const g = globalThis as unknown as { __db?: Promise<Query> };
 async function connect(): Promise<Query> {
   let query: Query;
   let exec: (sql: string) => Promise<unknown>;
-  if (process.env.DATABASE_URL) {
+  const url = databaseUrl(process.env.DATABASE_URL);
+  // A live host (Netlify, Render) must have a real database: no silent fallback there.
+  const hosted = Boolean(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.RENDER || process.env.VERCEL);
+  const problem = urlProblem(url, hosted);
+  if (problem) throw Object.assign(new Error(`Database setup problem: ${problem}`), { code: problem });
+  if (url) {
     const { default: pg } = await import('pg');
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10000 });
     query = async (t, p) => (await pool.query(t, p as any[])).rows;
     exec = (sql) => pool.query(sql);
   } else {

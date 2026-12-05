@@ -66,3 +66,14 @@ Supabase web API cannot read them. The Supabase direct host is IPv6 only: on IPv
   earnings come from Google and are entered or checked by hand.
 - Message reply opens your mail app; there is no email server.
 - Content bot and AI text rewriter are not built yet (see `later/`).
+
+## Netlify
+
+1. Import the repository; build command `npm run build`, publish directory `.next`.
+2. Environment variables: `DATABASE_URL` (Supabase Transaction pooler), `SITE_URL`,
+   `SETUP_TOKEN`, `AD_DEBUG=false`, `NODE_VERSION=22`. Netlify does not read your local
+   `.env` files.
+3. Redeploy after changing a variable (Clear cache and deploy site).
+4. Open `/api/health/`. `{"ok":true}` is good; otherwise `reason` says what is wrong
+   (`28P01` wrong password, `DATABASE_URL_...` wrong value).
+
