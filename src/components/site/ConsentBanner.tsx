@@ -13,6 +13,7 @@ function apply(value: string, gaId: string, adsId: string) {
     w.gtag('js', new Date()); w.gtag('config', gaId);
     load(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`);
   }
+  if (value === 'all' && adsId) { const w = window as any; (w.adsbygoogle = w.adsbygoogle || []).pauseAdRequests = 0; }
   if (value === 'all' && adsId) load(`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsId)}`);
 }
 export default function ConsentBanner({ enabled, gaId, adsId }: { enabled: boolean; gaId: string; adsId: string }) {
