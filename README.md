@@ -1,4 +1,4 @@
-# SyntaxStory
+# QuickToolBox
 
 Free online tools (calculators, image, PDF, text, student) with a custom admin panel.
 Next.js 16, React 19, TypeScript, PostgreSQL. Design: `docs/design/ui-design.pdf`.
@@ -66,6 +66,10 @@ Supabase web API cannot read them. The Supabase direct host is IPv6 only: on IPv
   earnings come from Google and are entered or checked by hand.
 - Message reply opens your mail app; there is no email server.
 - Content bot and AI text rewriter are not built yet (see `later/`).
+
+## Ads
+
+Paste the AdSense snippet in `src/config/ads.ts`, then commit and push.
 
 ## Netlify
 

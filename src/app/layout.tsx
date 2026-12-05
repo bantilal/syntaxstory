@@ -8,5 +8,13 @@ export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { ic
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#E8ECF3' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-IN"><body>{children}</body></html>;
+  return (
+    <html lang="en-IN">
+      <head>
+        {/* Holds ad requests until the visitor accepts cookies (see ConsentBanner). */}
+        <script dangerouslySetInnerHTML={{ __html: '(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1' }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-export const SITE_URL = (process.env.SITE_URL || 'https://syntaxstory.in').replace(/\/$/, '');
+export const SITE_URL = (process.env.SITE_URL || 'https://quicktoolbox.numskillz.in').replace(/\/$/, '');
 export const abs = (path: string) => SITE_URL + path;
 
 export function pageMeta({ title, description, path, siteName, noindex, type = 'website' }: { title: string; description: string; path: string; siteName: string; noindex?: boolean; type?: 'website' | 'article' }): Metadata {
