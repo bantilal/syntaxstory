@@ -21,7 +21,7 @@ export default function ToolEditor({ tool, categories, siblings, faqs, presets, 
   const [tab, setTab] = useState('Content');
   const [f, setF] = useState({
     name: tool.name ?? '', slug: tool.slug ?? '', category_id: tool.category_id ?? categories[0]?.id, short_promise: tool.short_promise ?? '',
-    guide_body: tool.guide_body ?? '', formula_text: tool.formula_text ?? '', seo_title: tool.seo_title ?? '', seo_description: tool.seo_description ?? '',
+    guide_body: tool.guide_body ?? '', formula_text: tool.formula_text ?? '', seo_title: tool.seo_title ?? '', seo_description: tool.seo_description ?? '', seo_keywords: tool.seo_keywords ?? '',
     component_key: tool.component_key ?? '', icon: tool.icon ?? 'calculator', tag: tool.tag ?? '', publish_at: schedule, visible: tool.visible ?? true,
   });
   const [rows, setRows] = useState(() => presets.map((p, i) => ({ ...p, key: i })));
@@ -68,6 +68,7 @@ export default function ToolEditor({ tool, categories, siblings, faqs, presets, 
           <div {...panel('SEO')}>
             {input('seo_title', `Title (${f.seo_title.length} characters)`, { maxLength: 100 })}
             <div className="field"><label htmlFor="seo_description">Meta description ({f.seo_description.length} characters)</label><textarea id="seo_description" name="seo_description" className="input" maxLength={220} value={f.seo_description} onChange={set('seo_description')} /></div>
+            <div className="field"><label htmlFor="seo_keywords">Keywords (comma separated, optional)</label><textarea id="seo_keywords" name="seo_keywords" className="input" rows={3} maxLength={600} value={f.seo_keywords} onChange={set('seo_keywords')} placeholder="image resizer, resize photo online, resize image to 50 kb" /><span className="small muted">The tool name, brand and phrases like &quot;free {f.name.toLowerCase() || 'tool'} online&quot; are added for you.</span></div>
           </div>
           <div {...panel('FAQ')}><FaqEditor initial={faqs} /></div>
           <div {...panel('Related')}>

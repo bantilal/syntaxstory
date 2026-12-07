@@ -3,7 +3,7 @@
 // Bump SEO_PACK_VERSION when this file adds new content, so it runs once more.
 import type { Query } from '../lib/db';
 
-const SEO_PACK_VERSION = 'v1';
+const SEO_PACK_VERSION = 'v2';
 
 /** Old default keyword list; a saved value equal to it (or empty) is replaced by the new one. */
 const OLD_KEYWORDS = 'QuickToolBox, QuickToolBox by NumSkillz, NumSkillz, numskillz.in, free online tools, QR code generator, QR code designer, link in bio page, PDF to JPG, image to PDF, image converter, currency converter, EMI calculator, SIP calculator, GST calculator, online calculators India';
@@ -479,6 +479,20 @@ const HOME_FAQS: [string, string][] = [
   ['How do I find QuickToolBox again?', 'Search for QuickToolBox or Quick Tool Box by NumSkillz, or open quicktoolbox.numskillz.in. You can also add it to your phone home screen.'],
 ];
 
+/** Shorter tool titles so Google shows them in full. Changed only if the admin has not edited them. */
+const TOOL_TITLES: [string, string, string][] = [
+  ['currency-converter', 'Currency Converter - Live Exchange Rates, USD to INR and More', 'Currency Converter: Live Rates, USD to INR'],
+  ['link-hub', 'One Link for All Social Media and Contacts - Free Link in Bio, QR and Tracking', 'Free Link in Bio Page with QR Code'],
+  ['location-qr-code-generator', 'Location QR code generator - Free, No Sign-up, PNG and SVG', 'Location QR Code Generator - Free, No Sign-up'],
+  ['phone-qr-code-generator', 'Phone number QR code generator - Free, No Sign-up, PNG and SVG', 'Phone Number QR Code Generator - Free'],
+  ['qr-code-designer', 'QR Code Poster and Banner Maker - Add Your Shop Photo, Print Ready', 'QR Code Poster Maker with Your Shop Photo'],
+  ['qr-template-studio', 'QR Code Template Maker - Design Poster, Table Stand and Banner Online', 'QR Code Template Maker: Poster and Table Stand'],
+  ['social-media-qr-code-generator', 'Social media QR code generator - Free, No Sign-up, PNG and SVG', 'Social Media QR Code Generator - Free'],
+  ['upi-qr-code-generator', 'UPI payment QR code generator - Free, No Sign-up, PNG and SVG', 'UPI Payment QR Code Generator - Free'],
+  ['website-qr-code', 'Website QR code generator - Free, No Sign-up, PNG and SVG', 'Website QR Code Generator - Free, No Sign-up'],
+  ['whatsapp-qr-code-generator', 'WhatsApp QR code generator - Free, No Sign-up, PNG and SVG', 'WhatsApp QR Code Generator - Free, No Sign-up'],
+];
+
 export async function ensureSeoPack(q: Query) {
   if ((await q("select 1 from site_settings where key='seo_pack' and value=$1", [SEO_PACK_VERSION])).length) return;
   if (!(await q('select 1 from categories limit 1')).length) return; // first run is handled by the seed
@@ -504,5 +518,6 @@ export async function ensureSeoPack(q: Query) {
   const homeFaqs = new Set((await q("select question from faqs where scope='home'")).map((r) => r.question));
   let order = 100;
   for (const [question, answer] of HOME_FAQS) if (!homeFaqs.has(question)) await q("insert into faqs (scope,ref_id,question,answer,sort_order) values ('home',0,$1,$2,$3)", [question, answer, order++]);
+  for (const [slug, from, to] of TOOL_TITLES) await q('update tools set seo_title=$1 where slug=$2 and seo_title=$3', [to, slug, from]);
   await q("insert into site_settings (key,value) values ('seo_pack',$1) on conflict (key) do update set value=$1", [SEO_PACK_VERSION]);
 }

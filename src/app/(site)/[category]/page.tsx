@@ -8,7 +8,7 @@ import HubGrid from '@/components/site/HubGrid';
 import { findRedirect, getCategories, getFaqs, getPosts, getTools, readMinutes } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
 import JsonLd from '@/components/ui/JsonLd';
-import { pageMeta, abs } from '@/lib/seo';
+import { pageMeta, abs, categoryKeywords } from '@/lib/seo';
 import { breadcrumbSchema } from '@/lib/schema';
 import { toolPath } from '@/collections/queries';
 
@@ -23,7 +23,7 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props) {
   const cat = await load((await params).category);
   const s = await getSettings();
-  return pageMeta({ title: cat.seo_title || cat.h1 || cat.name, description: cat.seo_description || cat.description, path: `/${cat.slug}/`, siteName: s.site_name });
+  return pageMeta({ title: cat.seo_title || cat.h1 || cat.name, description: cat.seo_description || cat.description, path: `/${cat.slug}/`, siteName: s.site_name, keywords: categoryKeywords(cat, (await getTools()).filter((t) => t.category_slug === cat.slug).map((t) => t.name)) });
 }
 export default async function Hub({ params }: Props) {
   const cat = await load((await params).category);

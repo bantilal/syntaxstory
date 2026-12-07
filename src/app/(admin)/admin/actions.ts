@@ -210,7 +210,7 @@ export async function saveTool(_: State, f: FormData): Promise<State> {
   const version = (old?.version ?? 0) + 1;
   const data = {
     category_id: category.id, name, slug, short_promise: str(f, 'short_promise', 110), component_key: key,
-    icon: str(f, 'icon', 20) || 'calculator', tag: str(f, 'tag', 10), seo_title: title, seo_description: desc, status,
+    icon: str(f, 'icon', 20) || 'calculator', tag: str(f, 'tag', 10), seo_title: title, seo_description: desc, seo_keywords: str(f, 'seo_keywords', 600), status,
     visible: f.get('visible') === 'on', publish_at: publishAt?.toISOString() ?? null, guide_body: long(f, 'guide_body'),
     formula_text: str(f, 'formula_text', 500), related: f.getAll('related').map(String).slice(0, 3).join(','),
   };

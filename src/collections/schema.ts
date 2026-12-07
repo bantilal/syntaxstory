@@ -63,6 +63,8 @@ create table if not exists members (
   id serial primary key, name text not null, email text not null, email_key text not null unique, password_hash text not null,
   verified boolean not null default false, code_hash text not null default '', code_expires timestamptz, code_tries int not null default 0,
   last_login timestamptz, blocked boolean not null default false, created_at timestamptz not null default now());
+alter table tools add column if not exists seo_keywords text not null default '';
+alter table categories add column if not exists seo_keywords text not null default '';
 alter table members add column if not exists last_login timestamptz;
 alter table members add column if not exists blocked boolean not null default false;
 create table if not exists member_sessions (

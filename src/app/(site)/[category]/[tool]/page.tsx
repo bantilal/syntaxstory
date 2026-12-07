@@ -11,8 +11,8 @@ import { findRedirect, getFaqs, getTools, toolPath } from '@/collections/queries
 import { q } from '@/lib/db';
 import { memo } from '@/lib/cache';
 import { getSettings } from '@/lib/settings';
-import { pageMeta } from '@/lib/seo';
-import { appSchema } from '@/lib/schema';
+import { pageMeta, toolKeywords } from '@/lib/seo';
+import { appSchema, breadcrumbSchema } from '@/lib/schema';
 import { markdown } from '@/lib/markdown';
 import { date, inr } from '@/lib/format';
 
@@ -29,7 +29,7 @@ async function load({ params }: Props) {
 export async function generateMetadata(props: Props) {
   const { tool } = await load(props);
   const s = await getSettings();
-  return pageMeta({ title: tool.seo_title || tool.name, description: tool.seo_description || tool.short_promise, path: toolPath(tool), siteName: s.site_name });
+  return pageMeta({ title: tool.seo_title || tool.name, description: tool.seo_description || tool.short_promise, path: toolPath(tool), siteName: s.site_name, keywords: toolKeywords(tool) });
 }
 
 // Order is fixed by design page 14: title, slot A, tool, how it works, slot B, worked example, FAQ, related.
@@ -42,10 +42,11 @@ export default async function ToolPage(props: Props) {
     <main id="main" className="container">
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: tool.category_name, path: `/${tool.category_slug}/` }, { name: tool.name, path: toolPath(tool) }]} />
       <div className="actions" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div><h1>{tool.name.replace(/ calculator$/, ' Calculator')}</h1><p className="muted" style={{ margin: 0 }}>{tool.short_promise} Free, no sign-up.</p></div>
+        <div><h1>{tool.name.replace(/ calculator$/, ' Calculator')}</h1><p className="muted" style={{ margin: 0 }}>{tool.short_promise} Free, no sign-up. By QuickToolBox from NumSkillz.</p></div>
         <span className="badge teal"><Icon name="shield" size={12} /> Runs in your browser</span>
       </div>
-      <JsonLd data={appSchema(tool.name, tool.seo_description || tool.short_promise, toolPath(tool))} />
+      <JsonLd data={appSchema(tool.name, tool.seo_description || tool.short_promise, toolPath(tool), tool.category_name)} />
+      <JsonLd data={breadcrumbSchema([{ name: 'Home', path: '/' }, { name: tool.category_name, path: `/${tool.category_slug}/` }, { name: tool.name, path: toolPath(tool) }])} />
       <AdSlot place="tool-top" />
       <ToolRunner componentKey={tool.component_key} presets={presets} />
       {tool.formula_text && <section className="card section"><h2 style={{ fontSize: 16 }}>How it works</h2><p className="muted" style={{ margin: 0 }}>{tool.formula_text}</p></section>}

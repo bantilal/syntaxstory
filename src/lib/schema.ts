@@ -9,9 +9,11 @@ export const faqSchema = (faqs: { question: string; answer: string }[]) => ({
   '@context': 'https://schema.org', '@type': 'FAQPage',
   mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
 });
-export const appSchema = (name: string, description: string, path: string) => ({
-  '@context': 'https://schema.org', '@type': 'WebApplication', name, description, url: abs(path),
-  applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+export const appSchema = (name: string, description: string, path: string, category = '') => ({
+  '@context': 'https://schema.org', '@type': 'WebApplication', name, alternateName: [`QuickToolBox ${name}`, `${name} by NumSkillz`], description, url: abs(path),
+  applicationCategory: 'UtilitiesApplication', applicationSubCategory: category || undefined, operatingSystem: 'Any', browserRequirements: 'Requires a modern web browser',
+  isAccessibleForFree: true, inLanguage: 'en-IN', offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+  isPartOf: { '@type': 'WebSite', '@id': abs('/#website'), name: 'QuickToolBox' }, publisher: orgSchema, creator: orgSchema,
 });
 /** The company behind the site. Same name everywhere so search engines learn the brand: NumSkillz, with a z. */
 export const orgSchema = {

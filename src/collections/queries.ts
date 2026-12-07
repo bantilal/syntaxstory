@@ -4,7 +4,7 @@ import { q, one } from '../lib/db';
 import { memo } from '../lib/cache';
 
 export type Category = { id: number; name: string; slug: string; h1: string; description: string; seo_title: string; seo_description: string; icon: string; note: string; sort_order: number; is_active: boolean };
-export type Tool = { id: number; category_id: number; name: string; slug: string; short_promise: string; component_key: string; icon: string; tag: string; seo_title: string; seo_description: string; status: string; visible: boolean; publish_at: Date | null; guide_body: string; formula_text: string; related: string; index_status: string; version: number; updated_at: Date; category_slug: string; category_name: string };
+export type Tool = { id: number; category_id: number; name: string; slug: string; short_promise: string; component_key: string; icon: string; tag: string; seo_title: string; seo_description: string; seo_keywords: string; status: string; visible: boolean; publish_at: Date | null; guide_body: string; formula_text: string; related: string; index_status: string; version: number; updated_at: Date; category_slug: string; category_name: string };
 export type Post = { id: number; title: string; slug: string; excerpt: string; body: string; category: string; tags: string; tool_id: number | null; cover_image: string; seo_title: string; seo_description: string; author: string; source: string; status: string; publish_at: Date | null; version: number; updated_at: Date };
 export type Faq = { id: number; question: string; answer: string };
 

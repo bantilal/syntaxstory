@@ -5,9 +5,21 @@ export const abs = (path: string) => SITE_URL + path;
 /** Comma separated keywords from Admin, Settings, SEO. */
 export const splitKeywords = (text: string) => text.split(/[,\n]/).map((k) => k.trim()).filter(Boolean).slice(0, 40);
 
+const BRAND = 'QuickToolBox by NumSkillz';
+const uniq = (list: string[]) => [...new Map(list.map((k) => k.trim()).filter(Boolean).map((k) => [k.toLowerCase(), k])).values()];
+/** Search phrases for one tool: the admin's own keywords first, then phrases built from its name, with the brand. */
+export function toolKeywords(t: { name: string; slug: string; category_name: string; seo_keywords?: string }) {
+  const n = t.name.toLowerCase();
+  return uniq([...splitKeywords(t.seo_keywords ?? ''), t.name, `${n} online`, `free ${n}`, `${n} online free`, t.slug.replace(/-/g, ' '),
+    `${n} QuickToolBox`, `QuickToolBox ${n}`, `NumSkillz ${n}`, `${t.category_name} tools`, 'QuickToolBox', BRAND, 'NumSkillz']).slice(0, 25);
+}
+export function categoryKeywords(c: { name: string; seo_keywords?: string }, toolNames: string[]) {
+  return uniq([...splitKeywords(c.seo_keywords ?? ''), `${c.name} tools`, `free ${c.name.toLowerCase()} tools online`, `QuickToolBox ${c.name.toLowerCase()} tools`, ...toolNames, 'QuickToolBox', BRAND, 'NumSkillz']).slice(0, 25);
+}
+
 export function pageMeta({ title, description, path, siteName, noindex, keywords, type = 'website' }: { title: string; description: string; path: string; siteName: string; noindex?: boolean; keywords?: string[]; type?: 'website' | 'article' }): Metadata {
   return {
-    title: { absolute: title.includes(siteName) ? title : `${title} | ${siteName}` },
+    title: { absolute: title.includes(siteName) ? title : (title + ` | ${siteName} by NumSkillz`).length <= 65 && siteName === 'QuickToolBox' ? `${title} | ${siteName} by NumSkillz` : `${title} | ${siteName}` },
     description,
     alternates: { canonical: abs(path) },
     ...(keywords?.length ? { keywords } : {}),
