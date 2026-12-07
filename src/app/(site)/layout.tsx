@@ -16,7 +16,7 @@ export async function generateMetadata() {
 }
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [cats, s] = await Promise.all([getCategories(), getSettings()]);
-  const items = [...cats.map((c) => ({ name: c.name, path: `/${c.slug}/`, icon: c.icon })), { name: 'Guides', path: '/blog/', icon: 'book' }];
+  const items = [...cats.map((c) => ({ name: c.name, path: `/${c.slug}/`, icon: c.icon })), { name: 'Link page', path: '/account/', icon: 'qr' }, { name: 'Guides', path: '/blog/', icon: 'book' }];
   const client = adsClient(s.adsense_id);
   return (
     <div data-effects={s.reduce_effects === '1' ? 'reduced' : undefined}>

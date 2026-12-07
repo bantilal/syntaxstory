@@ -64,6 +64,27 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="section" aria-label="Link page and QR code">
+        <div className="card lg linkpromo">
+          <div>
+            <span className="pill-note"><Icon name="qr" size={14} /> New: your own link page</span>
+            <h2 style={{ margin: '8px 0' }}>One link and one QR code for your phone number, WhatsApp and all your links</h2>
+            <p className="muted" style={{ margin: 0 }}>Add WhatsApp, call, Instagram, Facebook, YouTube and more. Design the page like a mini website, print the QR poster, and see how many people scan it.</p>
+            <div className="actions" style={{ marginTop: 16 }}>
+              <Link className="btn primary" href="/account/"><Icon name="users" size={16} /> Create my page</Link>
+              <Link className="btn" href="/tutorial/"><Icon name="eye" size={16} /> Watch the tutorial</Link>
+              <Link className="btn" href="/account/">Open my panel</Link>
+            </div>
+          </div>
+          <ul className="linkpromo-list">
+            <li><Icon name="phone" size={16} /> Phone and WhatsApp in one tap</li>
+            <li><Icon name="qr" size={16} /> One QR for every link</li>
+            <li><Icon name="layers" size={16} /> Drag and drop page design</li>
+            <li><Icon name="chart" size={16} /> Views, scans and taps tracked</li>
+          </ul>
+        </div>
+      </section>
+
       <section className="section grid tiles" aria-label="Categories">
         {tiles.map((c) => (
           <Link key={c.slug} href={`/${c.slug}/`} className="card tile lift">

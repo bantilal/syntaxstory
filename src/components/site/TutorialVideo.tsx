@@ -87,7 +87,7 @@ export default function TutorialVideo() {
           <div className="actions">
             <button className="btn iconbtn" aria-label={playing ? 'Pause' : 'Play'} onClick={() => setPlaying(!playing)}><Icon name={playing ? 'x' : 'right'} size={16} /></button>
             <div className="chips">{SCENES.map((_, i) => <button key={i} className="chip" aria-pressed={i === scene} aria-label={`Step ${i + 1}`} onClick={() => go(i)}>{i + 1}</button>)}</div>
-            <Link className="btn primary" href="/qr-code/link-hub/">Try it free</Link>
+            <Link className="btn" href="/tutorial/">Full tutorial</Link><Link className="btn primary" href="/account/">Try it free</Link>
           </div>
         </div>
       </div>

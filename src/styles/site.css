@@ -292,3 +292,13 @@ textarea.input { resize:vertical; }
 @media (max-width:980px) { .pb-preview { position:static; order:-1; } }
 .pb-head { flex-wrap:wrap; } .pb-title { min-width:110px; }
 .pb-col .pb-item { overflow:hidden; } .pb-col .pb-head .btn { padding-inline:8px; }
+
+/* ---------- home: link page promo ---------- */
+.linkpromo { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:var(--sp-5); align-items:center; }
+.linkpromo-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.linkpromo-list li { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:var(--r-md); box-shadow:var(--ex-1); font-weight:600; }
+@media (max-width:760px) { .linkpromo { grid-template-columns:1fr; } }
+.steps { display:grid; gap:var(--sp-3); counter-reset:step; list-style:none; padding:0; }
+.steps li { counter-increment:step; display:grid; grid-template-columns:40px 1fr; gap:var(--sp-3); align-items:start; }
+.steps li::before { content:counter(step); width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#fff; background:var(--accent, #0B6E8A); }
+.steps h3 { margin:0 0 4px; }
