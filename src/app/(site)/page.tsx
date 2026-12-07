@@ -5,6 +5,7 @@ import JsonLd from '@/components/ui/JsonLd';
 import FAQ from '@/components/site/FAQ';
 import ToolCard from '@/components/site/ToolCard';
 import GuideCard from '@/components/site/GuideCard';
+import AdSlot from '@/components/site/AdSlot';
 import SearchBar from '@/components/site/SearchBar';
 import TutorialVideo from '@/components/site/TutorialVideo';
 import { getCategories, getFaqs, getPosts, getTools, toolPath } from '@/collections/queries';
@@ -85,6 +86,8 @@ export default async function Home() {
         </div>
       </section>
 
+      <AdSlot place="home-top" />
+
       <section className="section grid tiles" aria-label="Categories">
         {tiles.map((c) => (
           <Link key={c.slug} href={`/${c.slug}/`} className="card tile lift">
@@ -100,6 +103,7 @@ export default async function Home() {
         <div className="grid">{popular.map((t) => <ToolCard key={t.id} tool={t} />)}</div>
       </section>
 
+      <AdSlot place="home-middle" />
       <TutorialVideo />
 
       <section className="section">
@@ -115,6 +119,7 @@ export default async function Home() {
         <div className="section-head"><h2>Latest guides</h2><Link className="btn sm" href="/blog/">All guides <Icon name="right" size={14} /></Link></div>
         <div className="grid">{posts.slice(0, 3).map((p) => <GuideCard key={p.id} post={p} />)}</div>
       </section>
+      <AdSlot place="home-bottom" />
       <FAQ items={faqs} />
     </main>
   );

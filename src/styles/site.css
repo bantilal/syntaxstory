@@ -302,3 +302,6 @@ textarea.input { resize:vertical; }
 .steps li { counter-increment:step; display:grid; grid-template-columns:40px 1fr; gap:var(--sp-3); align-items:start; }
 .steps li::before { content:counter(step); width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#fff; background:var(--accent, #0B6E8A); }
 .steps h3 { margin:0 0 4px; }
+/* Ads that fit their content (in-article, multiplex, in-feed) grow to the height Google gives. */
+.ad.auto { height:auto; min-height:0; max-width:100%; }
+.ad-generate { margin:var(--sp-4) auto 0; }

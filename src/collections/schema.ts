@@ -79,6 +79,22 @@ create table if not exists auth_codes (
   expires_at timestamptz not null, tries int not null default 0, primary key (kind, ref));
 -- A personal address for admin password reset codes. Kept in the admin area only.
 alter table users add column if not exists recovery_email text not null default '';
+-- Ad units: each one has a spot (placement), a format and a device. The admin manages them.
+alter table ad_slots add column if not exists placement text not null default '';
+alter table ad_slots add column if not exists format text not null default 'display';
+alter table ad_slots add column if not exists device text not null default 'all';
+alter table ad_slots add column if not exists layout_key text not null default '';
+update ad_slots set placement = case code when 'A' then 'tool-top' when 'B' then 'tool-middle' when 'C' then 'tool-bottom' when 'H' then 'hub-top' when 'G' then 'guide-bottom' else '' end where placement = '';
+insert into ad_slots (code,name,size,mobile_size,page_type,is_enabled,placement,format) values
+  ('HT','Home top banner','728x90','320x50','home',true,'home-top','display'),
+  ('HM','Home middle banner','728x90','320x100','home',true,'home-middle','display'),
+  ('HB','Home bottom banner','728x90','320x50','home',true,'home-bottom','display'),
+  ('HU','Category bottom banner','728x90','320x50','hub',true,'hub-bottom','display'),
+  ('GT','Blog top banner','728x90','320x50','guide',true,'guide-top','display'),
+  ('GI','Blog in-article ad','336x280','300x250','guide',true,'guide-inline','in-article'),
+  ('FT','Footer banner (all pages)','728x90','320x50','all',true,'footer','display'),
+  ('GN','Generate button ad','336x280','300x250','generate',true,'generate','display')
+  on conflict (code) do nothing;
 -- Hosts like Supabase expose the public schema over a web API. Row level security with no
 -- policies blocks that route; the app connects as the table owner, so it is not affected.
 do $$ declare t record; begin

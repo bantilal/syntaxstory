@@ -14,6 +14,7 @@ import { sendMail } from '@/lib/mail';
 import { noticeEmail, otpEmail, type NoticeKind } from '@/lib/mail-template';
 import { issueCode, useCode } from '@/lib/auth-code';
 import { SITE_URL } from '@/lib/seo';
+import { DEVICES, FORMATS, PLACES, isSize } from '@/lib/ad-places';
 
 export type State = { ok?: string; error?: string; codes?: string[]; password?: string } | null;
 
@@ -386,30 +387,54 @@ export async function deleteRedirect(f: FormData) {
 
 /* ---------- ads ---------- */
 async function overLimit(pageType: string, id: number) {
+  if (pageType === 'all' || pageType === 'generate') return false;
   const { max_ads } = await getSettings();
   const row = await one<{ n: string }>('select count(*) as n from ad_slots where page_type=$1 and is_enabled and id<>$2', [pageType, id]);
   return Number(row!.n) >= Number(max_ads);
+}
+/** Reads and checks the fields shared by "add" and "save" for one ad unit. */
+function slotFields(f: FormData) {
+  const placement = str(f, 'placement', 20), format = str(f, 'format', 12), device = str(f, 'device', 8);
+  const size = str(f, 'size', 9), mobile = str(f, 'mobile_size', 9);
+  if (!PLACES[placement]) return { error: 'Choose where the ad should appear.' };
+  if (!FORMATS[format] || !DEVICES[device]) return { error: 'Choose a format and a device.' };
+  if (!isSize(size) || (mobile && !isSize(mobile))) return { error: 'Sizes look like 728x90 (width x height).' };
+  const layoutKey = str(f, 'layout_key', 40).replace(/[^\w-]/g, '');
+  if (format === 'in-feed' && !layoutKey) return { error: 'In-feed ads need the layout key from AdSense.' };
+  return { placement, format, device, size, mobile, layoutKey, pageType: PLACES[placement][1], adsense: str(f, 'adsense_slot_id', 30).replace(/\D/g, ''), name: str(f, 'name', 60) };
 }
 export async function saveSlot(f: FormData) {
   const user = await requireUser('ads');
   const id = int(f, 'id'), enabled = f.get('is_enabled') === 'on';
   const slot = await one('select * from ad_slots where id=$1', [id]);
-  if (!slot) back('/admin/ads/', '', 'Slot not found.');
-  if (enabled && (await overLimit(slot.page_type, id))) back('/admin/ads/', '', 'Not saved: too many ads on this page type.');
-  const adsense = str(f, 'adsense_slot_id', 20).replace(/\D/g, '');
-  await q('update ad_slots set adsense_slot_id=$1, is_enabled=$2 where id=$3', [adsense, enabled, id]);
-  await audit(user.id, 'ads', enabled ? 'Updated ad slot' : 'Turned off ad slot', `Slot ${slot.code}`);
-  back('/admin/ads/', `Slot ${slot.code} saved.`);
+  if (!slot) back('/admin/ads/', '', 'Ad unit not found.');
+  const v = slotFields(f);
+  if ('error' in v) back('/admin/ads/', '', v.error);
+  if (enabled && (await overLimit(v.pageType, id))) back('/admin/ads/', '', 'Not saved: too many ads on this page group. Raise the limit under Rules, or turn another off.');
+  await q('update ad_slots set name=$1, placement=$2, page_type=$3, format=$4, device=$5, size=$6, mobile_size=$7, layout_key=$8, adsense_slot_id=$9, is_enabled=$10 where id=$11', [v.name || slot.name, v.placement, v.pageType, v.format, v.device, v.size, v.mobile, v.layoutKey, v.adsense, enabled, id]);
+  await audit(user.id, 'ads', enabled ? 'Updated ad unit' : 'Turned off ad unit', slot.code);
+  refresh();
+  back('/admin/ads/', `${slot.code} saved.`);
 }
 export async function addSlot(f: FormData) {
   const user = await requireUser('ads');
-  const code = str(f, 'code', 2).toUpperCase(), name = str(f, 'name', 40), size = str(f, 'size', 9), pageType = str(f, 'page_type', 5);
-  if (!code || !name || !/^\d{2,4}x\d{2,4}$/.test(size) || !['tool', 'hub', 'guide'].includes(pageType)) back('/admin/ads/', '', 'Enter a code, name and a size like 300x250.');
-  if (await one('select 1 from ad_slots where code=$1', [code])) back('/admin/ads/', '', 'This code is already used.');
-  // New slots start off; a slot shows only where the page template places its code.
-  await q('insert into ad_slots (code,name,size,page_type,is_enabled) values ($1,$2,$3,$4,false)', [code, name, size, pageType]);
-  await audit(user.id, 'ads', 'Added ad slot', `Slot ${code}`);
-  back('/admin/ads/', 'Slot added.');
+  const name = str(f, 'name', 60);
+  const v = slotFields(f);
+  if (!name) back('/admin/ads/', '', 'Give the ad unit a name.');
+  if ('error' in v) back('/admin/ads/', '', v.error);
+  const code = 'U' + Date.now().toString(36).toUpperCase().slice(-6);
+  // A new unit starts off. It shows once it has an AdSense slot ID and is turned on.
+  await q('insert into ad_slots (code,name,size,mobile_size,page_type,placement,format,device,layout_key,adsense_slot_id,is_enabled) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [code, name, v.size, v.mobile, v.pageType, v.placement, v.format, v.device, v.layoutKey, v.adsense, Boolean(v.adsense) && !(await overLimit(v.pageType, 0))]);
+  await audit(user.id, 'ads', 'Added ad unit', `${code} ${name}`);
+  refresh();
+  back('/admin/ads/', 'Ad unit added.');
+}
+export async function deleteSlot(f: FormData) {
+  const user = await requireUser('ads');
+  const [r] = await q('delete from ad_slots where id=$1 returning code,name', [int(f, 'id')]);
+  if (r) await audit(user.id, 'ads', 'Removed ad unit', `${r.code} ${r.name}`);
+  refresh();
+  back('/admin/ads/', 'Ad unit removed.');
 }
 export async function saveAdsConfig(f: FormData) {
   const user = await requireUser('ads');
@@ -420,8 +445,9 @@ export async function saveAdsConfig(f: FormData) {
     await setSetting('ads_txt', text);
   } else {
     await setSetting('consent_banner', f.get('consent_banner') === 'on' ? '1' : '0');
-    await setSetting('max_ads', String(Math.min(3, Math.max(0, int(f, 'max_ads')))));
+    await setSetting('max_ads', String(Math.min(10, Math.max(0, int(f, 'max_ads')))));
   }
+  bust();
   await audit(user.id, 'ads', 'Updated ads settings', f.has('ads_txt') ? 'ads.txt' : 'Consent and rules');
   back('/admin/ads/', 'Saved.');
 }

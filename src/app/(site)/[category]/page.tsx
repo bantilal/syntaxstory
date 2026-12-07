@@ -35,7 +35,7 @@ export default async function Hub({ params }: Props) {
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: cat.name, path: `/${cat.slug}/` }]} />
       <JsonLd data={[breadcrumbSchema([{ name: 'Home', path: '/' }, { name: cat.name, path: `/${cat.slug}/` }]), { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: mine.filter((t) => t.status === 'live').map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: abs(toolPath(t)) })) }]} />
       <HubGrid tools={mine} label={cat.name.toLowerCase()} title={cat.h1 || cat.name} intro={cat.description} />
-      <AdSlot code="H" />
+      <AdSlot place="hub-top" />
       <div className="grid two section">
         <section className="card">
           <h2 style={{ fontSize: 17 }}>Guides for {cat.name.toLowerCase()}</h2>
@@ -54,6 +54,7 @@ export default async function Hub({ params }: Props) {
           </div>
         </section>
       )}
+      <AdSlot place="hub-bottom" />
       <FAQ items={faqs} />
     </main>
   );

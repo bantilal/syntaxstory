@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import GenerateAd from '@/components/site/GenerateAd';
 import Icon from '@/components/ui/Icon';
 import { download, CopyButton } from '../shared/fields';
 import { buildPayload, QR_TYPES, type Field, type QrType } from './payload';
@@ -90,6 +91,7 @@ export default function QrTool({ type }: { type?: QrType }) {
             ) : png ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={png} alt="Your QR code" width={240} height={240} />
               : <p className="muted small">{'error' in payload && touched ? payload.error : err || 'Fill in the details, then press Generate QR code.'}</p>}
           </div>
+          {working && <GenerateAd />}
           {'error' in payload && touched && !working && !png && <p className="error" role="alert">{payload.error}</p>}
           <button className="btn primary" disabled={!text || working} onClick={generate}><Icon name="qr" size={16} /> {working ? 'Generating...' : png ? 'Generate again' : 'Generate QR code'}</button>
           {stale && png && <p className="small muted" style={{ textAlign: 'center' }}>Details changed. Press the button to update the QR code.</p>}

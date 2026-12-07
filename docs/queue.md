@@ -14,6 +14,8 @@ Public site, admin panel, tests, SEO files, Supabase database, Netlify deploy.
 - Forgot password and change password for site members (code to the registered email) and for admins (code to a personal recovery email set in Admin, Security). Seven email templates are previewed in `docs/email-previews/`.
 - Admin "Site members" page: stats, search, block, unblock and delete.
 - Currency converter (`/finance/currency-converter/`) with live rates and six pair pages (USD, EUR, GBP, AED, SAR, AUD to INR).
+- Ads manager: add ad units in Admin, Ads (spot, format, device, sizes, AdSense slot ID) with no code change. Spots: home, tool, category, blog (top, in-article, bottom), footer on every page, and the Generate button ad. Needs an AdSense slot ID per unit.
+- Google Search Console: verification file and meta tag, brand keywords (QuickToolBox by NumSkillz).
 - 11 new guides, longer how-to text on every new tool, category pages list what each tool does.
 
 ## Next (needs the owner)

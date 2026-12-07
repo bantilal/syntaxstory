@@ -59,3 +59,7 @@ select.input { appearance:auto; }
 .grid-two { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-5); align-items:start; }
 .settings-grid { display:grid; grid-template-columns:160px minmax(0,1fr); gap:var(--sp-5); align-items:start; }
 @media (max-width:900px) { .ads-grid, .grid-two, .settings-grid { grid-template-columns:minmax(0,1fr); } .settings-nav.sidebar { display:flex; flex-wrap:wrap; } .preset-row { grid-template-columns:1fr 1fr; } }
+.adcard { margin-bottom:var(--sp-3); } .adcard > summary { cursor:pointer; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.adcard form { display:grid; gap:var(--sp-3); margin-top:var(--sp-3); }
+.adform { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--sp-3); }
+.adform .field, .adcard .field { display:grid; gap:4px; font-size:12.5px; }

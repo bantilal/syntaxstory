@@ -188,7 +188,7 @@ export async function seed(q: Query) {
   for (const [name, w, h, kb] of [['Photo (example)', 200, 230, 50], ['Signature (example)', 140, 60, 20], ['Passport style (example)', 413, 531, 100]] as const) {
     await q('insert into presets (tool_id,name,width,height,max_kb) values ($1,$2,$3,$4,$5)', [toolIds['photo-signature-resizer'], name, w, h, kb]);
   }
-  for (const s of [['A', 'Above tool', '728x90', '300x50', 'tool', true], ['B', 'After result', '336x280', '300x250', 'tool', true], ['C', 'Below guide', '300x250', '300x250', 'tool', true], ['H', 'Hub page', '970x90', '300x100', 'hub', true], ['G', 'Guide inline', '300x250', '300x250', 'guide', false]]) {
-    await q('insert into ad_slots (code,name,size,mobile_size,page_type,is_enabled) values ($1,$2,$3,$4,$5,$6)', s);
+  for (const s of [['A', 'Above tool', '728x90', '300x50', 'tool', true, 'tool-top'], ['B', 'After result', '336x280', '300x250', 'tool', true, 'tool-middle'], ['C', 'Below guide', '300x250', '300x250', 'tool', true, 'tool-bottom'], ['H', 'Hub page', '970x90', '300x100', 'hub', true, 'hub-top'], ['G', 'Guide bottom', '300x250', '300x250', 'guide', false, 'guide-bottom']]) {
+    await q('insert into ad_slots (code,name,size,mobile_size,page_type,is_enabled,placement) values ($1,$2,$3,$4,$5,$6,$7) on conflict (code) do nothing', s);
   }
 }

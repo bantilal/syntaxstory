@@ -46,10 +46,10 @@ export default async function ToolPage(props: Props) {
         <span className="badge teal"><Icon name="shield" size={12} /> Runs in your browser</span>
       </div>
       <JsonLd data={appSchema(tool.name, tool.seo_description || tool.short_promise, toolPath(tool))} />
-      <AdSlot code="A" />
+      <AdSlot place="tool-top" />
       <ToolRunner componentKey={tool.component_key} presets={presets} />
       {tool.formula_text && <section className="card section"><h2 style={{ fontSize: 16 }}>How it works</h2><p className="muted" style={{ margin: 0 }}>{tool.formula_text}</p></section>}
-      <AdSlot code="B" />
+      <AdSlot place="tool-middle" />
       {(example || tool.guide_body) && (
         <section className="card section">
           {example && (
@@ -66,7 +66,7 @@ export default async function ToolPage(props: Props) {
           <p className="small muted" style={{ margin: 0 }}>Last updated {date(tool.updated_at)}</p>
         </section>
       )}
-      <AdSlot code="C" />
+      <AdSlot place="tool-bottom" />
       <FAQ items={faqs} />
       {related.length > 0 && (
         <section className="section">

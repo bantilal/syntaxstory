@@ -3,6 +3,7 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import JsonLd from '@/components/ui/JsonLd';
 import Icon from '@/components/ui/Icon';
+import { splitMiddle } from '@/lib/ad-places';
 import AdSlot from '@/components/site/AdSlot';
 import FAQ from '@/components/site/FAQ';
 import { findRedirect, getFaqs, getPosts, getTools, readMinutes, toolPath } from '@/collections/queries';
@@ -39,9 +40,10 @@ export default async function Article(props: Props) {
         <h1>{p.title}</h1>
         <div className="actions small muted"><span className="avatar" aria-hidden="true">{author.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>By {author} · Updated {date(p.updated_at)} · {readMinutes(p.body)} min read</div>
         {toc.length > 1 && <nav className="glass section" style={{ padding: 16 }} aria-label="On this page"><div className="label">ON THIS PAGE</div>{toc.map((h, i) => <div key={h.id}><a href={`#${h.id}`} style={{ color: 'var(--text)' }}>{i + 1}. {h.text}</a></div>)}</nav>}
-        <div className="prose section" dangerouslySetInnerHTML={{ __html: markdown(p.body) }} />
+        <AdSlot place="guide-top" />
+        {(() => { const [a, b] = splitMiddle(markdown(p.body)); return (<><div className="prose section" dangerouslySetInnerHTML={{ __html: a }} />{b && <><AdSlot place="guide-inline" /><div className="prose" dangerouslySetInnerHTML={{ __html: b }} /></>}{!b && <AdSlot place="guide-inline" />}</>); })()}
       </article>
-      <AdSlot code="G" />
+      <AdSlot place="guide-bottom" />
       {tool && <div className="row section"><span className="iconwell"><Icon name={tool.icon} /></span><span className="grow">Try the {tool.name}<small>Use your own numbers</small></span><Link className="btn primary sm" href={toolPath(tool)}>Open</Link></div>}
       <FAQ items={faqs} title="FAQ" />
       <JsonLd data={articleSchema({ ...p, author })} />

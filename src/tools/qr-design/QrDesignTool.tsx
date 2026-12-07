@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import GenerateAd from '@/components/site/GenerateAd';
 import Icon from '@/components/ui/Icon';
 import QrDesigner from './QrDesigner';
 import { withScheme } from '../qr/payload';
@@ -48,6 +49,7 @@ export default function QrDesignTool() {
             {STEPS.map((s, i) => <li key={s} className={i > step ? 'muted' : ''}>{i < step ? <Icon name="check" size={14} /> : i === step ? '...' : '·'} {s}</li>)}
           </ul>
           <p className="small muted" style={{ margin: '10px 0 0' }}>Everything is made on your device. Your link is not sent anywhere.</p>
+          <GenerateAd />
         </div>
       )}
       {made && !working && <div style={{ marginTop: 16 }}><QrDesigner url={made} /></div>}

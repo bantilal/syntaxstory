@@ -1,6 +1,7 @@
 import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/SiteFooter';
 import ConsentBanner from '@/components/site/ConsentBanner';
+import AdSlot from '@/components/site/AdSlot';
 import PageView from '@/components/site/PageView';
 import { getCategories } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
@@ -25,6 +26,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a className="skip" href="#main">Skip to content</a>
       <SiteHeader siteName={s.site_name} items={items} />
       {children}
+      <AdSlot place="footer" />
       <SiteFooter siteName={s.site_name} />
       <ConsentBanner enabled={s.consent_banner === '1'} gaId={s.ga_id} adsId={client} />
       <PageView />
