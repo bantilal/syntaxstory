@@ -10,12 +10,12 @@ import SearchBar from '@/components/site/SearchBar';
 import TutorialVideo from '@/components/site/TutorialVideo';
 import { getCategories, getFaqs, getPosts, getTools, toolPath } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
-import { pageMeta } from '@/lib/seo';
+import { pageMeta, splitKeywords } from '@/lib/seo';
 import { siteSchema } from '@/lib/schema';
 
 export async function generateMetadata() {
   const s = await getSettings();
-  return pageMeta({ title: `${s.site_name} by NumSkillz - Free Online QR Code, PDF, Image Tools and Calculators`, description: 'QuickToolBox by NumSkillz: free QR code generator, link page, PDF to JPG, image to PDF, currency converter and calculators. No sign-up, files stay on your device.', path: '/', siteName: s.site_name, keywords: ['free online tools', 'QR code generator free', 'PDF to JPG online', 'image to PDF', 'currency converter USD to INR', 'EMI calculator India'] });
+  return pageMeta({ title: s.home_title || `${s.site_name} by NumSkillz - Free Online QR Code, PDF, Image Tools and Calculators`, description: s.home_description || `${s.site_name} by NumSkillz: free QR code generator, link page, PDF to JPG, image to PDF, currency converter and calculators. No sign-up, files stay on your device.`, path: '/', siteName: s.site_name, keywords: splitKeywords(s.seo_keywords) });
 }
 
 export default async function Home() {

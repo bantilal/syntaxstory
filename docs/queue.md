@@ -16,6 +16,8 @@ Public site, admin panel, tests, SEO files, Supabase database, Netlify deploy.
 - Currency converter (`/finance/currency-converter/`) with live rates and six pair pages (USD, EUR, GBP, AED, SAR, AUD to INR).
 - Ads manager: add ad units in Admin, Ads (spot, format, device, sizes, AdSense slot ID) with no code change. Spots: home, tool, category, blog (top, in-article, bottom), footer on every page, and the Generate button ad. Needs an AdSense slot ID per unit.
 - Google Search Console: verification file and meta tag, brand keywords (QuickToolBox by NumSkillz).
+- Admin, Settings, Email: Resend or SMTP (Gmail, Hostinger, Resend SMTP) saved in the database, secrets encrypted, with a test email button. Environment values are the fallback.
+- Admin, Settings, SEO and Analytics: home title and description, site keywords, Google and Bing verification, GA, Tag Manager, Meta Pixel. AdSense ID in Admin wins over ADSENSE_CLIENT.
 - 11 new guides, longer how-to text on every new tool, category pages list what each tool does.
 
 ## Next (needs the owner)

@@ -6,13 +6,19 @@ import PageView from '@/components/site/PageView';
 import { getCategories } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
 import { adsClient, adsScriptUrl } from '@/lib/ads';
+import { splitKeywords } from '@/lib/seo';
 
 export async function generateMetadata() {
   const s = await getSettings();
   const client = adsClient(s.adsense_id);
+  const other: Record<string, string> = {};
+  if (client) other['google-adsense-account'] = client;
+  if (s.bing_verification) other['msvalidate.01'] = s.bing_verification;
+  const keywords = splitKeywords(s.seo_keywords);
   return {
     ...(s.search_verification ? { verification: { google: s.search_verification } } : {}),
-    ...(client ? { other: { 'google-adsense-account': client } } : {}),
+    ...(keywords.length ? { keywords } : {}),
+    ...(Object.keys(other).length ? { other } : {}),
   };
 }
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -28,7 +34,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {children}
       <AdSlot place="footer" />
       <SiteFooter siteName={s.site_name} />
-      <ConsentBanner enabled={s.consent_banner === '1'} gaId={s.ga_id} adsId={client} />
+      <ConsentBanner enabled={s.consent_banner === '1'} gaId={s.ga_id} adsId={client} gtmId={s.gtm_id} pixelId={s.meta_pixel_id} />
       <PageView />
     </div>
   );

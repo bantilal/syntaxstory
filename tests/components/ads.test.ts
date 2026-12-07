@@ -4,7 +4,8 @@ import { adsClient, adsTxtLine } from '../../src/lib/ads';
 
 const snippet = '<script async src="https://x/adsbygoogle.js?client=ca-pub-1111111111111111" crossorigin="anonymous"></script>';
 
-test('publisher id: environment, then snippet, then admin', () => {
+test('publisher id: admin, then environment, then snippet', () => {
+  assert.equal(adsClient('ca-pub-4444444444444444', 'ca-pub-2222222222222222', snippet), 'ca-pub-4444444444444444');
   assert.equal(adsClient('', undefined, snippet), 'ca-pub-1111111111111111');
   assert.equal(adsClient('', 'ca-pub-2222222222222222', snippet), 'ca-pub-2222222222222222');
   assert.equal(adsClient('ca-pub-3333333333333333', '', ''), 'ca-pub-3333333333333333');

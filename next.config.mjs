@@ -3,7 +3,7 @@ const nextConfig = {
   trailingSlash: true,
   poweredByHeader: false,
   agentRules: false,
-  serverExternalPackages: ['@electric-sql/pglite', 'pg'],
+  serverExternalPackages: ['@electric-sql/pglite', 'pg', 'nodemailer'],
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
   async headers() {
     return [{ source: '/:path*', headers: [

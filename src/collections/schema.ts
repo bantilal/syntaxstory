@@ -95,6 +95,9 @@ insert into ad_slots (code,name,size,mobile_size,page_type,is_enabled,placement,
   ('FT','Footer banner (all pages)','728x90','320x50','all',true,'footer','display'),
   ('GN','Generate button ad','336x280','300x250','generate',true,'generate','display')
   on conflict (code) do nothing;
+-- Settings the admin manages that hold secrets (email keys, SMTP password). Secrets are encrypted.
+create table if not exists app_config (
+  key text primary key, value text not null default '', secret boolean not null default false, updated_at timestamptz not null default now());
 -- Hosts like Supabase expose the public schema over a web API. Row level security with no
 -- policies blocks that route; the app connects as the table owner, so it is not affected.
 do $$ declare t record; begin

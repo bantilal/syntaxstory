@@ -10,7 +10,8 @@ import { hashPassword, newTotpSecret, randomToken, safeEqual, sha256, verifyPass
 import { DEFAULTS, getSettings, setSetting, type Settings } from '@/lib/settings';
 import { slugify } from '@/lib/format';
 import { isComponentKey } from '@/collections/admin';
-import { sendMail } from '@/lib/mail';
+import { sendMail, testMail } from '@/lib/mail';
+import { setConfig } from '@/lib/config-store';
 import { noticeEmail, otpEmail, type NoticeKind } from '@/lib/mail-template';
 import { issueCode, useCode } from '@/lib/auth-code';
 import { SITE_URL } from '@/lib/seo';
@@ -554,7 +555,8 @@ export async function saveSettings(f: FormData) {
   const user = await requireUser('settings');
   const tab = str(f, 'tab', 12);
   const FIELDS: Record<string, (keyof Settings)[]> = {
-    general: ['site_name', 'tagline', 'contact_email', 'author_name'], analytics: ['ga_id', 'search_verification', 'ad_earnings'],
+    general: ['site_name', 'tagline', 'contact_email', 'author_name'], analytics: ['ga_id', 'gtm_id', 'meta_pixel_id', 'ad_earnings'],
+    seo: ['home_title', 'home_description', 'seo_keywords', 'search_verification', 'bing_verification'],
     ads: ['adsense_id'], policies: ['page_about', 'page_privacy', 'page_terms', 'page_disclaimer'], appearance: [],
   };
   if (!(tab in FIELDS)) back('/admin/settings/', '', 'Unknown tab.');
@@ -563,6 +565,17 @@ export async function saveSettings(f: FormData) {
     const value = long(f, key).trim();
     if (key === 'site_name' && !value) back(here, '', 'Site name is required.');
     if (key === 'ga_id' && value && !/^G-[A-Z0-9]+$/.test(value)) back(here, '', 'The Analytics ID looks like G-XXXXXXXXXX.');
+    if (key === 'gtm_id' && value && !/^GTM-[A-Z0-9]+$/.test(value)) back(here, '', 'The Tag Manager ID looks like GTM-XXXXXXX.');
+    if (key === 'meta_pixel_id' && value && !/^\d{6,20}$/.test(value)) back(here, '', 'The Meta Pixel ID is a number.');
+    if (key === 'home_title' && value.length > 70) back(here, '', 'Keep the home title under 70 characters.');
+    if (key === 'home_description' && value.length > 170) back(here, '', 'Keep the home description under 170 characters.');
+    // Verification codes: the whole meta tag can be pasted; only the code is kept.
+    if (key === 'search_verification' || key === 'bing_verification') {
+      const code = (value.match(/content=["']([^"']+)["']/)?.[1] ?? value).trim();
+      if (code && !/^[\w-]{10,100}$/.test(code)) back(here, '', 'Paste the verification code or the whole meta tag.');
+      await setSetting(key, code);
+      continue;
+    }
     // The publisher ID is a secret field: empty means keep the stored value.
     if (key === 'adsense_id') {
       if (f.get('clear_adsense') === 'on') await setSetting(key, '');
@@ -581,4 +594,40 @@ export async function saveSettings(f: FormData) {
   }
   await audit(user.id, 'settings', 'Updated settings', tab);
   back(here, 'Settings saved.');
+}
+
+/* ---------- email provider (Admin, Settings, Email) ---------- */
+const MAIL_KEYS = ['mail_provider', 'mail_from_name', 'mail_from_email', 'mail_reply_to', 'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user'] as const;
+export async function saveEmailSettings(f: FormData) {
+  const user = await requireUser('settings');
+  const here = '/admin/settings/?tab=email';
+  const provider = str(f, 'mail_provider', 10);
+  if (!['', 'resend', 'smtp'].includes(provider)) back(here, '', 'Choose a provider.');
+  const fromEmail = str(f, 'mail_from_email', 120), replyTo = str(f, 'mail_reply_to', 120);
+  if (provider && !emailOk(fromEmail)) back(here, '', 'Enter the sender email, for example no-reply@your-domain.');
+  if (replyTo && !emailOk(replyTo)) back(here, '', 'The reply-to email is not valid.');
+  const host = str(f, 'smtp_host', 120), port = str(f, 'smtp_port', 5);
+  if (provider === 'smtp' && (!/^[\w.-]+$/.test(host) || (port && !/^\d{2,5}$/.test(port)))) back(here, '', 'Enter the SMTP server (like smtp.gmail.com) and port (465 or 587).');
+  const values: Record<(typeof MAIL_KEYS)[number], string> = {
+    mail_provider: provider, mail_from_name: str(f, 'mail_from_name', 60).replace(/[<>"]/g, ''), mail_from_email: fromEmail, mail_reply_to: replyTo,
+    smtp_host: host, smtp_port: port, smtp_secure: f.get('smtp_secure') === 'on' ? '1' : '0', smtp_user: str(f, 'smtp_user', 120),
+  };
+  for (const k of MAIL_KEYS) await setConfig(k, values[k]);
+  // Secrets: an empty box keeps the saved value. The tick boxes remove it.
+  for (const k of ['resend_api_key', 'smtp_pass'] as const) {
+    if (f.get(`clear_${k}`) === 'on') await setConfig(k, '', true);
+    else { const v = str(f, k, 300); if (v) await setConfig(k, v, true); }
+  }
+  await audit(user.id, 'settings', 'Updated email settings', provider || 'environment');
+  back(here, 'Email settings saved. Send a test email to check them.');
+}
+export async function sendTestEmail(f: FormData) {
+  const user = await requireUser('settings');
+  const here = '/admin/settings/?tab=email';
+  const to = str(f, 'to', 120);
+  if (!emailOk(to)) back(here, '', 'Enter an email address for the test.');
+  if (!(await allow(`mailtest:${user.id}`, 10, 3600))) back(here, '', 'Too many tests. Try again later.');
+  const r = await testMail(to);
+  await audit(user.id, 'settings', r.ok ? 'Sent test email' : 'Test email failed', to);
+  back(here, r.ok ? `Test email sent to ${to}. Check the inbox and spam folder.` : '', r.ok ? '' : r.error);
 }
