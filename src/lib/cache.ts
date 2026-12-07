@@ -12,3 +12,5 @@ export function memo<T>(key: string, load: () => Promise<T>, ttl = TTL_MS): Prom
   return value;
 }
 export const bust = () => store.clear();
+/** Drop the cached entries whose key starts with prefix. */
+export const forget = (prefix: string) => { for (const k of store.keys()) if (k.startsWith(prefix)) store.delete(k); };

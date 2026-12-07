@@ -22,7 +22,7 @@ export default async function Users() {
             <tr key={u.id}>
               <td><div className="actions" style={{ flexWrap: 'nowrap' }}><span className="avatar">{initials(u.name)}</span><span><b>{u.name}</b><br /><span className="small muted">{u.email}</span></span></div></td>
               <td data-label="Role">{u.id === me.id ? <Badge tone="violet">{ROLE_NAMES[u.role as Role]}</Badge> : (
-                <form action={updateUser} className="actions" style={{ flexWrap: 'nowrap' }}><input type="hidden" name="id" value={u.id} /><select name="role" className="input sm-input" defaultValue={u.role} aria-label={`Role of ${u.name}`}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select><button className="btn sm">Save</button></form>)}</td>
+                <form action={updateUser} className="actions" style={{ flexWrap: 'nowrap' }}><input type="hidden" name="id" value={u.id} /><select name="role" className="input sm-input" defaultValue={u.role} aria-label={`Role of ${u.name}`}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select><button className="btn sm">Save</button><button type="reset" className="btn sm">Cancel</button></form>)}</td>
               <td data-label="Security"><Badge tone={u.totp_enabled ? 'ok' : 'bad'}>{u.totp_enabled ? '2FA on' : '2FA off'}</Badge></td>
               <td data-label="Last login" className="muted">{ago(u.last_login)}</td>
               <td>{u.id !== me.id && <form action={updateUser}><input type="hidden" name="id" value={u.id} /><Confirm className="btn iconbtn danger" name="op" value="delete" aria-label={`Remove ${u.name}`} message={`Remove ${u.name}? They lose access at once.`}><Icon name="trash" size={15} /></Confirm></form>}</td>

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { bust } from '@/lib/cache';
 import { redirect } from 'next/navigation';
 import { q, one } from '@/lib/db';
-import { audit, createSession, currentSession, destroySession, requireUser, verifySession, type Role } from '@/lib/auth';
+import { audit, createSession, currentSession, destroySession, forgetSessions, requireUser, verifySession, type Role } from '@/lib/auth';
 import { allow, clientIp } from '@/lib/rate-limit';
 import { hashPassword, newTotpSecret, randomToken, safeEqual, sha256, verifyPassword, verifyTotp } from '@/lib/security';
 import { DEFAULTS, getSettings, setSetting, type Settings } from '@/lib/settings';
@@ -84,6 +84,7 @@ export async function logout() { await destroySession(); redirect('/admin/login/
 export async function startTotp() {
   const user = await requireUser();
   if (!user.totp_enabled) await q('update users set totp_secret=$1 where id=$2', [newTotpSecret(), user.id]);
+  forgetSessions();
   redirect('/admin/security/');
 }
 export async function enableTotp(_: State, f: FormData): Promise<State> {
@@ -91,6 +92,7 @@ export async function enableTotp(_: State, f: FormData): Promise<State> {
   if (!user.totp_secret || !verifyTotp(user.totp_secret, str(f, 'code', 6))) return { error: 'That code is not correct.' };
   const codes = Array.from({ length: 8 }, () => randomToken(7));
   await q('update users set totp_enabled=true, recovery_codes=$1 where id=$2', [codes.map(sha256).join(','), user.id]);
+  forgetSessions();
   await audit(user.id, 'users', 'Turned on 2-step login', user.email);
   return { ok: '2-step login is on. Save these recovery codes now; they are shown once.', codes };
 }
@@ -135,6 +137,7 @@ export async function resetAdminPassword(_: State, f: FormData): Promise<State> 
   if (!user || !r.ok) return { error: r.ok ? 'Something went wrong.' : r.error };
   await q('update users set password_hash=$1 where id=$2', [hashPassword(next), user.id]);
   await q('delete from sessions where user_id=$1', [user.id]); // sign out everywhere
+  forgetSessions();
   await audit(user.id, 'users', 'Reset password with email code', user.email);
   await notify(user, 'password-reset');
   return { ok: 'Password changed. You can sign in now.' };

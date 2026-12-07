@@ -35,7 +35,7 @@ export default async function Media({ searchParams }: { searchParams: Promise<{ 
             <input type="hidden" name="id" value={m.id} />
             <input className="input sm-input" name="alt" defaultValue={m.alt_text} placeholder="Alt text" aria-label="Alt text" />
             <code className="small muted">![alt](/media/{m.id}/)</code>
-            <div className="actions"><button className="btn sm">Save</button><Confirm className="btn sm danger" name="op" value="delete" message="Delete this image permanently?">Delete</Confirm></div>
+            <div className="actions"><button className="btn sm">Save</button><button type="reset" className="btn sm">Cancel</button><Confirm className="btn sm danger" name="op" value="delete" message="Delete this image permanently?">Delete</Confirm></div>
           </form>
         ))}
       </div>

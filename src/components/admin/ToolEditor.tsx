@@ -35,7 +35,7 @@ export default function ToolEditor({ tool, categories, siblings, faqs, presets, 
   // onSubmit keeps React from resetting the form after the action runs.
   return (
     <>
-    <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); startTransition(() => action(data)); }}>
+    <form data-own-busy onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); startTransition(() => action(data)); }}>
       <input type="hidden" name="id" value={tool.id ?? 0} />
       <input type="hidden" name="status" value={tool.status === 'soon' ? 'soon' : ''} />
       <div className="kv small" style={{ marginBottom: 12 }}>
@@ -98,6 +98,7 @@ export default function ToolEditor({ tool, categories, siblings, faqs, presets, 
               <button className="btn" name="intent" value="save" disabled={busy}>Save draft</button>
               <button className="btn" name="intent" value="review" disabled={busy}>Send to review</button>
               <button className="btn primary" name="intent" value="publish" disabled={busy}>Publish</button>
+              <Link className="btn" href="/admin/tools/">Cancel</Link>
             </div>
             {tool.id && <p className="small muted" style={{ margin: '12px 0 0' }}>Version {tool.version}</p>}
           </section>

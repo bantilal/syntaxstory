@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import Sidebar from '@/components/admin/Sidebar';
 import { Toast } from '@/components/admin/Forms';
+import Pending from '@/components/admin/Pending';
 import { can, requireUser } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 
@@ -20,6 +21,7 @@ export default async function Panel({ children }: { children: React.ReactNode })
       <Sidebar siteName={s.site_name} groups={groups} />
       <main id="main" style={{ minWidth: 0 }}>{children}</main>
       <Suspense><Toast /></Suspense>
+      <Suspense><Pending /></Suspense>
     </div>
   );
 }

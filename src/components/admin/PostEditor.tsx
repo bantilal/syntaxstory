@@ -1,5 +1,6 @@
 'use client';
 import { startTransition, useActionState, useState } from 'react';
+import Link from 'next/link';
 import Badge from '../ui/Badge';
 import { Notice } from './Forms';
 import { FaqEditor, RichEditor } from './Editor';
@@ -14,7 +15,7 @@ export default function PostEditor({ post, tools, categories, faqs, schedule, st
     <div className="field"><label htmlFor={name}>{label}</label><input id={name} name={name} className="input" defaultValue={value} {...extra} /></div>
   );
   return (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); startTransition(() => action(data)); }}>
+    <form className="card" data-own-busy onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); startTransition(() => action(data)); }}>
       <input type="hidden" name="id" value={post.id ?? 0} />
       <Notice state={state} />
       <input name="title" className="input title-input" defaultValue={post.title ?? ''} placeholder="Guide title" aria-label="Title" required maxLength={150} />
@@ -36,6 +37,7 @@ export default function PostEditor({ post, tools, categories, faqs, schedule, st
         <Badge tone={post.status === 'live' ? 'ok' : 'warn'}>{`${statusLabel} · ${words} words`}</Badge>
         <div className="actions">
           {post.status === 'live' && <button className="btn" name="intent" value="unpublish" disabled={busy}>Unpublish</button>}
+          <Link className="btn" href="/admin/guides/">Cancel</Link>
           <button className="btn" name="intent" value="save" disabled={busy}>Save</button>
           <button className="btn primary" name="intent" value="publish" disabled={busy}>Publish</button>
         </div>

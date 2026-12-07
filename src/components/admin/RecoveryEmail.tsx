@@ -13,7 +13,7 @@ export default function RecoveryEmail({ current, account }: { current: string; a
       <h3>Recovery email</h3>
       <p className="small muted">Password reset codes and password change notices go here. Use a personal address you can always open. It is only visible in the admin area.</p>
       <p>{current ? <>Now: <b>{current}</b></> : <>Not set. Codes go to your account email <b>{account}</b>.</>}</p>
-      <form action={askRun}>
+      <form action={askRun} data-own-busy>
         <fieldset disabled={asking || confirming} className="bare">
           <div className="field"><label htmlFor="rec-email">{current ? 'Change recovery email' : 'Personal email'}</label><input id="rec-email" name="email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
           <div className="field"><label htmlFor="rec-pass">Your password</label><input id="rec-pass" name="current" type="password" className="input" autoComplete="current-password" required /></div>
@@ -23,10 +23,10 @@ export default function RecoveryEmail({ current, account }: { current: string; a
         {pending && <p className="small muted" role="status">{ask?.ok}</p>}
       </form>
       {pending && (
-        <form action={confirmRun} style={{ marginTop: 12 }}>
+        <form action={confirmRun} data-own-busy style={{ marginTop: 12 }}>
           <fieldset disabled={confirming} className="bare">
             <div className="field"><label htmlFor="rec-code">6 digit code</label><input id="rec-code" name="code" className="input nums" inputMode="numeric" maxLength={6} autoComplete="one-time-code" required /></div>
-            <button className="btn primary">{confirming ? 'Please wait...' : 'Confirm and save'}</button>
+            <div className="actions"><button className="btn primary">{confirming ? 'Please wait...' : 'Confirm and save'}</button><button type="reset" className="btn">Cancel</button></div>
           </fieldset>
           {confirm?.error && <p className="error" role="alert">{confirm.error}</p>}
         </form>

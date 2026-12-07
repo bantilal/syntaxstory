@@ -54,7 +54,7 @@ export default async function Ads() {
               <Fields x={x} />
               <div className="actions">
                 <label className="toggle-row" style={{ margin: 0 }}><span>On</span><input type="checkbox" className="toggle" name="is_enabled" defaultChecked={x.is_enabled} aria-label={`${x.name} on`} /></label>
-                <button className="btn primary sm">Save</button>
+                <button className="btn primary sm">Save</button><button type="reset" className="btn sm">Cancel</button>
               </div>
             </form>
             <form action={deleteSlot}><input type="hidden" name="id" value={x.id} /><button className="btn sm danger">Remove this ad unit</button></form>
@@ -64,7 +64,7 @@ export default async function Ads() {
           <form action={addSlot}>
             <label className="field"><span>Name</span><input className="input" name="name" placeholder="Home page small banner" maxLength={60} required /></label>
             <Fields />
-            <button className="btn primary">Add ad unit</button>
+            <div className="actions"><button className="btn primary">Add ad unit</button><button type="reset" className="btn">Cancel</button></div>
           </form>
         </details>
       </section>
@@ -73,14 +73,14 @@ export default async function Ads() {
         <form action={saveAdsConfig} className="card">
           <h3>ads.txt</h3>
           <textarea className="code" name="ads_txt" rows={4} defaultValue={s.ads_txt} placeholder="Leave empty to build it from the publisher ID" aria-label="ads.txt" />
-          <div className="actions"><button className="btn primary">Save</button>{s.ads_txt && <Badge tone="ok">Valid</Badge>}</div>
+          <div className="actions"><button className="btn primary">Save</button><button type="reset" className="btn">Cancel</button>{s.ads_txt && <Badge tone="ok">Valid</Badge>}</div>
         </form>
         <form action={saveAdsConfig} className="card">
           <h3>Consent and rules</h3>
           <label className="toggle-row"><span>Consent banner (all visitors)</span><input type="checkbox" className="toggle" name="consent_banner" defaultChecked={s.consent_banner === '1'} /></label>
           <label className="toggle-row"><span>Max ads per page group</span><input className="input sm-input" style={{ width: 80 }} type="number" name="max_ads" min={0} max={10} defaultValue={s.max_ads} /></label>
           <p className="small muted">Page groups: {Object.values(PAGE_GROUPS).join(', ')}. Ads load only after a visitor accepts cookies.</p>
-          <button className="btn">Save</button>
+          <div className="actions"><button className="btn primary">Save</button><button type="reset" className="btn">Cancel</button></div>
         </form>
       </div>
     </>

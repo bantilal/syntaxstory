@@ -35,7 +35,7 @@ export default async function Security() {
           <ActionForm action={changePassword}>
             <div className="field"><label htmlFor="current">Current password</label><input id="current" name="current" type="password" className="input" autoComplete="current-password" required /></div>
             <div className="field"><label htmlFor="next">New password</label><input id="next" name="next" type="password" className="input" autoComplete="new-password" minLength={10} required /></div>
-            <button className="btn">Change password</button>
+            <div className="actions"><button className="btn primary">Change password</button><button type="reset" className="btn">Cancel</button></div>
           </ActionForm>
         </section>
       </div>

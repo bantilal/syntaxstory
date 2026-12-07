@@ -54,7 +54,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div className="field"><label htmlFor="smtp_pass">SMTP password</label><input id="smtp_pass" name="smtp_pass" type="password" className="input" placeholder={has('smtp_pass') ? 'Saved. Leave empty to keep it.' : c.smtp_pass?.unreadable ? 'Saved password cannot be read. Enter it again.' : 'For Gmail: a 16 letter App password'} autoComplete="new-password" /></div>
               {has('smtp_pass') && <label className="toggle-row"><span>Remove the saved SMTP password</span><input type="checkbox" className="checkbox" name="clear_smtp_pass" /></label>}
               <p className="small muted">Keys and passwords are stored encrypted and are never shown again.</p>
-              <button className="btn primary">Save email settings</button>
+              <div className="actions"><button className="btn primary">Save email settings</button><button type="reset" className="btn">Cancel</button></div>
             </form>
             <form action={sendTestEmail} className="card">
               <h3 style={{ marginTop: 0 }}>Send a test email</h3>
@@ -87,7 +87,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </>}
             {tab === 'policies' && <>{field('page_about', 'About text', '', true)}{field('page_privacy', 'Privacy Policy (use ## for headings)', '', true)}{field('page_terms', 'Terms', '', true)}{field('page_disclaimer', 'Disclaimer', '', true)}</>}
             {tab === 'appearance' && <>{toggle('admin_dark', 'Dark theme in admin')}{toggle('reduce_effects', 'Reduce effects on the public site')}</>}
-            <button className="btn primary">Save settings</button>
+            <div className="actions"><button className="btn primary">Save settings</button><button type="reset" className="btn">Cancel</button></div>
           </form>
         )}
       </div>

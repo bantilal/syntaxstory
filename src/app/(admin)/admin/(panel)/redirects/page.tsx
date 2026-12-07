@@ -17,7 +17,7 @@ export default async function Redirects() {
         </div>
         <div className="actions" style={{ justifyContent: 'space-between' }}>
           <span className="chips"><label className="chip"><input type="radio" name="code" value="301" defaultChecked /> 301</label><label className="chip"><input type="radio" name="code" value="302" /> 302</label></span>
-          <button className="btn primary">Add redirect</button>
+          <span className="actions"><button className="btn primary">Add redirect</button><button type="reset" className="btn">Cancel</button></span>
         </div>
       </form>
       <section className="card table-wrap section">

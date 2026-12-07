@@ -1,4 +1,5 @@
 // Sign-in for people who make link pages. Separate from the admin accounts.
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { resolveMx } from 'node:dns/promises';
 import { q, one } from './db';
@@ -13,11 +14,12 @@ import { SITE_URL } from './seo';
 const COOKIE = 'qtb_member', DAYS = 30;
 export type Member = { id: number; name: string; email: string };
 
-export async function currentMember(): Promise<Member | null> {
+// Read once per request: the layout and the page share the same lookup.
+export const currentMember = cache(async (): Promise<Member | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   return (await one<Member>('select m.id, m.name, m.email from member_sessions s join members m on m.id=s.member_id where s.token_hash=$1 and s.expires_at>now() and m.verified and not m.blocked', [sha256(token)])) ?? null;
-}
+});
 export async function startSession(memberId: number) {
   await q('update members set last_login=now() where id=$1', [memberId]);
   const token = randomToken(32);

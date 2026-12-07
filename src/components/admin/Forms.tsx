@@ -29,7 +29,7 @@ export function Toast() {
 export function ActionForm({ action, children, className }: { action: (s: State, f: FormData) => Promise<State>; children: React.ReactNode; className?: string }) {
   const [state, run, busy] = useActionState(action, null);
   return (
-    <form className={className} action={run}>
+    <form className={className} action={run} data-own-busy>
       <fieldset disabled={busy} className="bare">{children}</fieldset>
       <Notice state={state} />
     </form>

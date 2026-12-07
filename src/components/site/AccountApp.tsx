@@ -157,6 +157,7 @@ function Editor({ page, onBack, onSaved, onDesign }: { page: Page | null; onBack
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button className="btn primary" disabled={busy || !f.name || !f.slug} onClick={save}><Icon name="check" size={16} /> {busy ? 'Saving...' : 'Save page'}</button>
+        <button className="btn" disabled={busy} onClick={onBack}><Icon name="x" size={16} /> Cancel</button>
         {page && <button className="btn" disabled={busy} onClick={() => onDesign(page.slug, page.design)}><Icon name="qr" size={16} /> QR poster</button>}
         {page && <button className="btn" disabled={busy} onClick={remove}><Icon name="trash" size={16} /> Delete</button>}
       </div>
@@ -182,7 +183,7 @@ function ChangePassword() {
         </div>
         {note && <p className="muted" role="status">{note}</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn" disabled={busy} type="submit">{busy ? 'Please wait...' : 'Change password'}</button>
+        <div className="actions"><button className="btn primary" disabled={busy} type="submit">{busy ? 'Please wait...' : 'Change password'}</button><button type="button" className="btn" disabled={busy} onClick={() => { setF({ current: '', next: '' }); setError(''); setNote(''); }}>Cancel</button></div>
       </form>
     </details>
   );
