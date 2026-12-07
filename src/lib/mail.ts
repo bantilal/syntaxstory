@@ -8,6 +8,11 @@ export async function sendMail(to: string, subject: string, text: string, html?:
   }
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ from, to, subject, text, ...(html ? { html } : {}) }) });
-    return r.ok ? { ok: true } : { ok: false, error: 'The email could not be sent. Try again in a minute.' };
+    if (r.ok) return { ok: true };
+    // Keep the provider's reason in the server log (Netlify function logs) so the owner can fix the setup.
+    const why = await r.text().catch(() => '');
+    console.error(`[mail] Resend refused the email (${r.status}): ${why.slice(0, 300)}`);
+    if (r.status === 403 || r.status === 401 || r.status === 422) return { ok: false, error: 'Email sending is not fully set up yet. The site owner needs to verify the sending domain.' };
+    return { ok: false, error: 'The email could not be sent. Try again in a minute.' };
   } catch { return { ok: false, error: 'The email could not be sent. Try again in a minute.' }; }
 }
