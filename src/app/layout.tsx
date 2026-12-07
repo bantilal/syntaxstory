@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'NumSkillz', url: 'https://numskillz.in' }],
   creator: 'NumSkillz',
   publisher: 'NumSkillz',
+  verification: { google: 'Mrw0SR2L5IWjjqw2H4k_iHUx3o-UKhkyAJhrm5G8D44' },
   keywords: ['QuickToolBox', 'QuickToolBox by NumSkillz', 'NumSkillz', 'numskillz.in', 'free online tools', 'QR code generator', 'QR code designer', 'link in bio page', 'PDF to JPG', 'image to PDF', 'image converter', 'currency converter', 'EMI calculator', 'SIP calculator', 'GST calculator', 'online calculators India'],
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#D5E3F4' };
