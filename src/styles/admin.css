@@ -57,8 +57,23 @@ select.input { appearance:auto; }
 [data-theme] { background:var(--surface); color:var(--text); }
 .ads-grid { display:grid; grid-template-columns:220px minmax(0,1fr); gap:var(--sp-5); align-items:start; }
 .grid-two { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-5); align-items:start; }
-.settings-grid { display:grid; grid-template-columns:160px minmax(0,1fr); gap:var(--sp-5); align-items:start; }
-@media (max-width:900px) { .ads-grid, .grid-two, .settings-grid { grid-template-columns:minmax(0,1fr); } .settings-nav.sidebar { display:flex; flex-wrap:wrap; } .preset-row { grid-template-columns:1fr 1fr; } }
+.settings-page { display:grid; gap:var(--sp-5); min-width:0; }
+.settings-tabs { display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; max-width:100%; justify-self:start; }
+.settings-tabs::-webkit-scrollbar { display:none; }
+.settings-tabs > a { white-space:nowrap; text-decoration:none; }
+.settings-split { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr); gap:var(--sp-5); align-items:start; }
+.pair-port { grid-template-columns:minmax(0,1fr) 110px; }
+.mail-box { border:0; margin:var(--sp-4) 0 0; padding:var(--sp-4); border-radius:var(--r-sm); box-shadow:var(--well-1); }
+.mail-box legend { float:left; width:100%; padding:0; margin-bottom:var(--sp-3); font-weight:800; font-size:15px; }
+.mail-box legend + * { clear:both; }
+/* Show only the fields of the provider picked in the select (no script needed). */
+.mail-form:has(option[value="smtp"]:checked) .only-resend,
+.mail-form:has(option[value="resend"]:checked) .only-smtp,
+.mail-form:has(option[value=""]:checked) .mail-box,
+.mail-form:not(:has(option[value=""]:checked)) .only-env { display:none; }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align:middle; background:var(--ok); }
+.dot.bad { background:var(--danger); }
+@media (max-width:900px) { .ads-grid, .grid-two { grid-template-columns:minmax(0,1fr); } .preset-row { grid-template-columns:1fr 1fr; } }
 .adcard { margin-bottom:var(--sp-3); } .adcard > summary { cursor:pointer; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .adcard form { display:grid; gap:var(--sp-3); margin-top:var(--sp-3); }
 .adform { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--sp-3); }
@@ -71,3 +86,6 @@ select.input { appearance:auto; }
 .admin-busy, .admin-busy * { cursor: progress; }
 form.is-busy { opacity: .6; pointer-events: none; transition: opacity .15s; }
 @media (prefers-reduced-motion: reduce) { .admin-busy .admin-progress { animation: none; width: 90%; } }
+
+@media (max-width:1100px) { .settings-split { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:640px) { .mail-form .pair, .pair-port { grid-template-columns:minmax(0,1fr); } }

@@ -13,12 +13,20 @@ export const appSchema = (name: string, description: string, path: string) => ({
   '@context': 'https://schema.org', '@type': 'WebApplication', name, description, url: abs(path),
   applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
 });
+/** The company behind the site. Same name everywhere so search engines learn the brand: NumSkillz, with a z. */
+export const orgSchema = {
+  '@type': 'Organization', '@id': 'https://numskillz.in/#org', name: 'NumSkillz', alternateName: ['Numskillz', 'Num Skillz', 'NumSkillz.in', 'numskillz.in'],
+  url: 'https://numskillz.in', logo: abs('/icons/icon.svg'), brand: { '@type': 'Brand', name: 'QuickToolBox' },
+};
 export const articleSchema = (p: { title: string; excerpt: string; author: string; updated_at: Date; slug: string }) => ({
   '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.excerpt,
-  author: { '@type': 'Person', name: p.author }, dateModified: new Date(p.updated_at).toISOString(), mainEntityOfPage: abs(`/blog/${p.slug}/`),
+  author: { '@type': 'Organization', name: p.author || 'NumSkillz team', url: 'https://numskillz.in' }, publisher: orgSchema,
+  dateModified: new Date(p.updated_at).toISOString(), mainEntityOfPage: abs(`/blog/${p.slug}/`),
 });
 export const siteSchema = (name: string) => ({
-  '@context': 'https://schema.org', '@type': 'WebSite', name, alternateName: ['QuickToolBox by NumSkillz', 'NumSkillz QuickToolBox', 'quicktoolbox.numskillz.in'], url: abs('/'),
-  publisher: { '@type': 'Organization', name: 'NumSkillz', url: 'https://numskillz.in', logo: abs('/icons/icon.svg') },
+  '@context': 'https://schema.org', '@type': 'WebSite', '@id': abs('/#website'), name,
+  alternateName: ['QuickToolBox by NumSkillz', 'Quick Tool Box', 'Quick ToolBox', 'Quick Tool Box by NumSkillz', 'NumSkillz QuickToolBox', 'quicktoolbox.numskillz.in'],
+  url: abs('/'), inLanguage: 'en-IN', description: 'Free online tools by NumSkillz: QR codes, PDF and image tools, and calculators.',
+  publisher: orgSchema,
   potentialAction: { '@type': 'SearchAction', target: abs('/search/?q={search_term_string}'), 'query-input': 'required name=search_term_string' },
 });

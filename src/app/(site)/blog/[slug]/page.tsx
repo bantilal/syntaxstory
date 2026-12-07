@@ -10,6 +10,7 @@ import { findRedirect, getFaqs, getPosts, getTools, readMinutes, toolPath } from
 import { getSettings } from '@/lib/settings';
 import { pageMeta } from '@/lib/seo';
 import { articleSchema } from '@/lib/schema';
+import { splitKeywords } from '@/lib/seo';
 import { markdown, headings } from '@/lib/markdown';
 import { date } from '@/lib/format';
 
@@ -25,7 +26,7 @@ async function load({ params }: Props) {
 export async function generateMetadata(props: Props) {
   const p = await load(props);
   const s = await getSettings();
-  return pageMeta({ title: p.seo_title || p.title, description: p.seo_description || p.excerpt, path: `/blog/${p.slug}/`, siteName: s.site_name, type: 'article' });
+  return pageMeta({ title: p.seo_title || p.title, description: p.seo_description || p.excerpt, path: `/blog/${p.slug}/`, siteName: s.site_name, type: 'article', keywords: splitKeywords(p.tags || '') });
 }
 export default async function Article(props: Props) {
   const p = await load(props);

@@ -2,6 +2,7 @@
 import { SCHEMA } from '../collections/schema';
 import { seed } from '../collections/seed';
 import { ensureContent } from '../collections/content-pack';
+import { ensureSeoPack } from '../collections/seo-pack';
 import { databaseUrl, urlProblem } from './db-url';
 import { createHash } from 'node:crypto';
 
@@ -42,6 +43,7 @@ async function connect(): Promise<Query> {
     await query("insert into site_settings (key,value) values ('schema_version',$1) on conflict (key) do update set value=excluded.value", [SCHEMA_VERSION]);
   }
   await ensureContent(query);
+  await ensureSeoPack(query);
   return query;
 }
 

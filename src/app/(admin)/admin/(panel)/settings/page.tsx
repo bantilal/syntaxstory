@@ -23,45 +23,61 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Topbar title="Settings" sub="Site, analytics, ads and appearance" />
-      <div className="settings-grid">
-        <nav className="sidebar settings-nav" aria-label="Settings">{TABS.map((t) => <Link key={t} href={`/admin/settings/?tab=${t}`} aria-current={t === tab ? 'page' : undefined} >{LABEL[t] ?? t[0].toUpperCase() + t.slice(1)}</Link>)}</nav>
+      <div className="settings-page">
+        <nav className="tabs settings-tabs" aria-label="Settings">{TABS.map((t) => <Link key={t} href={`/admin/settings/?tab=${t}`} aria-current={t === tab ? 'page' : undefined}>{LABEL[t] ?? t[0].toUpperCase() + t.slice(1)}</Link>)}</nav>
         {tab === 'email' ? (
-          <div style={{ display: 'grid', gap: 16 }}>
-            <section className="card">
-              <h3 style={{ marginTop: 0 }}>Email status</h3>
-              <p style={{ margin: 0 }}>{mail?.provider === 'none' ? <><b>Not working:</b> {mail.reason}</> : <><b>Sending with {mail?.provider === 'smtp' ? 'SMTP' : 'Resend'}</b> from {'from' in (mail ?? {}) ? (mail as { from: string }).from : ''} ({mail?.source === 'admin' ? 'settings below' : 'environment variables'})</>}</p>
-              <p className="small muted" style={{ marginBottom: 0 }}>Sign-up codes, password resets and notices use this. Settings saved here are used first; if the provider is empty, RESEND_API_KEY and MAIL_FROM from the environment are used.</p>
-            </section>
-            <form action={saveEmailSettings} className="card" autoComplete="off">
+          <div className="settings-split">
+            <form action={saveEmailSettings} className="card mail-form" autoComplete="off">
               <h3 style={{ marginTop: 0 }}>Provider</h3>
               <div className="field"><label htmlFor="mail_provider">Send email with</label>
-                <select id="mail_provider" name="mail_provider" className="input" defaultValue={cv('mail_provider')}>
-                  <option value="">Environment variables (RESEND_API_KEY, MAIL_FROM)</option>
-                  <option value="resend">Resend (API key)</option>
-                  <option value="smtp">SMTP (Gmail, Zoho, Hostinger, Brevo...)</option>
-                </select></div>
-              <div className="field"><label htmlFor="mail_from_name">Sender name</label><input id="mail_from_name" name="mail_from_name" className="input" defaultValue={cv('mail_from_name') || s.site_name} placeholder="QuickToolBox" /></div>
+<select id="mail_provider" name="mail_provider" className="input" defaultValue={cv('mail_provider')}>
+<option value="">Environment variables (RESEND_API_KEY, MAIL_FROM)</option>
+<option value="resend">Resend (API key)</option>
+<option value="smtp">SMTP (Gmail, Zoho, Hostinger, Brevo...)</option>
+</select></div>
+              <div className="pair">
+                <div className="field"><label htmlFor="mail_from_name">Sender name</label><input id="mail_from_name" name="mail_from_name" className="input" defaultValue={cv('mail_from_name') || s.site_name} placeholder="QuickToolBox" /></div>
+                <div className="field"><label htmlFor="mail_reply_to">Reply-to email (optional)</label><input id="mail_reply_to" name="mail_reply_to" type="email" className="input" defaultValue={cv('mail_reply_to')} placeholder="support@numskillz.in" /></div>
+              </div>
               <div className="field"><label htmlFor="mail_from_email">Sender email</label><input id="mail_from_email" name="mail_from_email" type="email" className="input" defaultValue={cv('mail_from_email')} placeholder="no-reply@numskillz.in" /><span className="small muted">Resend: an address on a domain verified in Resend (onboarding@resend.dev only reaches your own Resend email). Gmail SMTP: your Gmail address.</span></div>
-              <div className="field"><label htmlFor="mail_reply_to">Reply-to email (optional)</label><input id="mail_reply_to" name="mail_reply_to" type="email" className="input" defaultValue={cv('mail_reply_to')} placeholder="support@numskillz.in" /></div>
-              <h3>Resend</h3>
-              <div className="field"><label htmlFor="resend_api_key">Resend API key</label><input id="resend_api_key" name="resend_api_key" type="password" className="input" placeholder={has('resend_api_key') ? 'Saved. Leave empty to keep it.' : c.resend_api_key?.unreadable ? 'Saved key cannot be read. Enter it again.' : 're_...'} autoComplete="new-password" /></div>
-              {has('resend_api_key') && <label className="toggle-row"><span>Remove the saved Resend key</span><input type="checkbox" className="checkbox" name="clear_resend_api_key" /></label>}
-              <h3>SMTP</h3>
-              <div className="field"><label htmlFor="smtp_host">SMTP server</label><input id="smtp_host" name="smtp_host" className="input" defaultValue={cv('smtp_host')} placeholder="smtp.gmail.com" /></div>
-              <div className="field"><label htmlFor="smtp_port">Port</label><input id="smtp_port" name="smtp_port" className="input" inputMode="numeric" defaultValue={cv('smtp_port') || '465'} placeholder="465" /></div>
-              <label className="toggle-row"><span>Secure connection (SSL, port 465)</span><input type="checkbox" className="toggle" name="smtp_secure" defaultChecked={cv('smtp_secure') !== '0'} /></label>
-              <div className="field"><label htmlFor="smtp_user">SMTP username</label><input id="smtp_user" name="smtp_user" className="input" defaultValue={cv('smtp_user')} placeholder="you@gmail.com" autoComplete="off" /></div>
-              <div className="field"><label htmlFor="smtp_pass">SMTP password</label><input id="smtp_pass" name="smtp_pass" type="password" className="input" placeholder={has('smtp_pass') ? 'Saved. Leave empty to keep it.' : c.smtp_pass?.unreadable ? 'Saved password cannot be read. Enter it again.' : 'For Gmail: a 16 letter App password'} autoComplete="new-password" /></div>
-              {has('smtp_pass') && <label className="toggle-row"><span>Remove the saved SMTP password</span><input type="checkbox" className="checkbox" name="clear_smtp_pass" /></label>}
-              <p className="small muted">Keys and passwords are stored encrypted and are never shown again.</p>
-              <div className="actions"><button className="btn primary">Save email settings</button><button type="reset" className="btn">Cancel</button></div>
+              <fieldset className="mail-box only-resend">
+                <legend>Resend</legend>
+                <div className="field"><label htmlFor="resend_api_key">Resend API key</label><input id="resend_api_key" name="resend_api_key" type="password" className="input" placeholder={has('resend_api_key') ? 'Saved. Leave empty to keep it.' : c.resend_api_key?.unreadable ? 'Saved key cannot be read. Enter it again.' : 're_...'} autoComplete="new-password" /></div>
+                {has('resend_api_key') && <label className="toggle-row"><span>Remove the saved Resend key</span><input type="checkbox" className="checkbox" name="clear_resend_api_key" /></label>}
+              </fieldset>
+              <fieldset className="mail-box only-smtp">
+                <legend>SMTP</legend>
+                <div className="pair pair-port">
+                  <div className="field"><label htmlFor="smtp_host">SMTP server</label><input id="smtp_host" name="smtp_host" className="input" defaultValue={cv('smtp_host')} placeholder="smtp.gmail.com" /></div>
+                  <div className="field"><label htmlFor="smtp_port">Port</label><input id="smtp_port" name="smtp_port" className="input" inputMode="numeric" defaultValue={cv('smtp_port') || '465'} placeholder="465" /></div>
+                </div>
+                <div className="pair">
+                  <div className="field"><label htmlFor="smtp_user">SMTP username</label><input id="smtp_user" name="smtp_user" className="input" defaultValue={cv('smtp_user')} placeholder="you@gmail.com" autoComplete="off" /></div>
+                  <div className="field"><label htmlFor="smtp_pass">SMTP password</label><input id="smtp_pass" name="smtp_pass" type="password" className="input" placeholder={has('smtp_pass') ? 'Saved. Leave empty to keep it.' : c.smtp_pass?.unreadable ? 'Saved password cannot be read. Enter it again.' : 'For Gmail: a 16 letter App password'} autoComplete="new-password" /></div>
+                </div>
+                <label className="toggle-row"><span>Secure connection (SSL, port 465)</span><input type="checkbox" className="toggle" name="smtp_secure" defaultChecked={cv('smtp_secure') !== '0'} /></label>
+                {has('smtp_pass') && <label className="toggle-row"><span>Remove the saved SMTP password</span><input type="checkbox" className="checkbox" name="clear_smtp_pass" /></label>}
+                <p className="small muted" style={{ margin: '4px 0 0' }}>Resend SMTP: server smtp.resend.com, port 465, username resend, password is your Resend API key.</p>
+              </fieldset>
+              <p className="small muted only-env">Using RESEND_API_KEY and MAIL_FROM from the server environment. Pick Resend or SMTP above to set email here instead.</p>
+              <div className="actions" style={{ justifyContent: 'space-between' }}>
+                <span className="small muted">Keys and passwords are stored encrypted and never shown again.</span>
+                <span className="actions"><button type="reset" className="btn">Cancel</button><button className="btn primary">Save email settings</button></span>
+              </div>
             </form>
-            <form action={sendTestEmail} className="card">
-              <h3 style={{ marginTop: 0 }}>Send a test email</h3>
-              <div className="field"><label htmlFor="to">Send to</label><input id="to" name="to" type="email" className="input" defaultValue={me.email} /></div>
-              <button className="btn">Send test email</button>
-              <p className="small muted" style={{ marginBottom: 0 }}>If it fails, the message shows the provider's exact reason.</p>
-            </form>
+            <aside className="stackv">
+              <section className="card">
+                <h3 style={{ marginTop: 0 }}>Email status</h3>
+                <p style={{ margin: 0 }}><span className={`dot ${mail?.provider === 'none' ? 'bad' : 'ok'}`} />{mail?.provider === 'none' ? <><b>Not working:</b> {mail.reason}</> : <><b>Sending with {mail?.provider === 'smtp' ? 'SMTP' : 'Resend'}</b> from {'from' in (mail ?? {}) ? (mail as { from: string }).from : ''} ({mail?.source === 'admin' ? 'settings here' : 'environment variables'})</>}</p>
+                <p className="small muted" style={{ marginBottom: 0 }}>Sign-up codes, password resets and notices use this. If the provider is empty, RESEND_API_KEY and MAIL_FROM from the environment are used.</p>
+              </section>
+              <form action={sendTestEmail} className="card">
+                <h3 style={{ marginTop: 0 }}>Send a test email</h3>
+                <div className="field"><label htmlFor="to">Send to</label><input id="to" name="to" type="email" className="input" defaultValue={me.email} /></div>
+                <button className="btn primary block">Send test email</button>
+                <p className="small muted" style={{ marginBottom: 0 }}>Save first. If it fails, the message shows the provider's exact reason.</p>
+              </form>
+            </aside>
           </div>
         ) : tab === 'backups' ? (
           <section className="card">

@@ -1,12 +1,12 @@
 import { q } from './db';
 import { memo, bust } from './cache';
+import { BRAND_KEYWORDS, HOME_DESCRIPTION, HOME_TITLE } from '../collections/seo-pack';
 
 export const DEFAULTS = {
   site_name: 'QuickToolBox', tagline: 'Free online tools that just work', contact_email: 'contact@syntaxstory.in',
   ga_id: '', adsense_id: '', ads_txt: '', max_ads: '6', consent_banner: '1', admin_dark: '0', reduce_effects: '0',
   search_verification: 'Mrw0SR2L5IWjjqw2H4k_iHUx3o-UKhkyAJhrm5G8D44', bing_verification: '', gtm_id: '', meta_pixel_id: '',
-  seo_keywords: 'QuickToolBox, QuickToolBox by NumSkillz, NumSkillz, numskillz.in, free online tools, QR code generator, QR code designer, link in bio page, PDF to JPG, image to PDF, image converter, currency converter, EMI calculator, SIP calculator, GST calculator, online calculators India',
-  home_title: '', home_description: '',
+  seo_keywords: BRAND_KEYWORDS, home_title: HOME_TITLE, home_description: HOME_DESCRIPTION,
   author_name: 'Editorial team', ad_earnings: '',
   page_about: 'Free tools made to be fast, clear and private. Built and checked by a real person.',
   page_privacy: `## Data we collect\nOur tools run in your browser. Files you choose are not uploaded. We count page views without identifying you. If you use the contact form, we store your name, email and message so we can reply.\n\n## Cookies\nWe set analytics or advertising cookies only if you accept them in the privacy banner.\n\n## Ads\nWhen ads are enabled, Google and its partners may use cookies to show ads, only with your consent.\n\n## Your rights\nWrite to us to ask for a copy or deletion of your message data.`,
