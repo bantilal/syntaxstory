@@ -41,7 +41,7 @@ export default async function Home() {
         <div>
           <span className="pill-note"><Icon name="shield" size={14} /> Free forever, runs in your browser</span>
           <h1 className="display">{s.tagline}</h1>
-          <p className="muted" style={{ fontSize: 16, maxWidth: 440 }}>Calculators, QR codes, image and PDF tools for students and everyday work. No sign-up. Your files stay on your device.</p>
+          <p className="muted" style={{ fontSize: 16, maxWidth: 440 }}><strong>NumSkillz Tools</strong> by QuickToolBox: calculators, QR codes, image and PDF tools for students and everyday work. No sign-up. Your files stay on your device.</p>
           <SearchBar items={items} />
           <div className="chips" style={{ marginTop: 16 }}>
             <span className="label">Popular</span>

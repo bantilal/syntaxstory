@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const SITE_URL = (process.env.SITE_URL || 'https://quicktoolbox.numskillz.in').replace(/\/$/, '');
 export const abs = (path: string) => SITE_URL + path;
 /** Comma separated keywords from Admin, Settings, SEO. */
-export const splitKeywords = (text: string) => text.split(/[,\n]/).map((k) => k.trim()).filter(Boolean).slice(0, 40);
+export const splitKeywords = (text: string) => text.split(/[,\n]/).map((k) => k.trim()).filter(Boolean).slice(0, 60);
 
 const BRAND = 'QuickToolBox by NumSkillz';
 const uniq = (list: string[]) => [...new Map(list.map((k) => k.trim()).filter(Boolean).map((k) => [k.toLowerCase(), k])).values()];
@@ -11,10 +11,10 @@ const uniq = (list: string[]) => [...new Map(list.map((k) => k.trim()).filter(Bo
 export function toolKeywords(t: { name: string; slug: string; category_name: string; seo_keywords?: string }) {
   const n = t.name.toLowerCase();
   return uniq([...splitKeywords(t.seo_keywords ?? ''), t.name, `${n} online`, `free ${n}`, `${n} online free`, t.slug.replace(/-/g, ' '),
-    `${n} QuickToolBox`, `QuickToolBox ${n}`, `NumSkillz ${n}`, `${t.category_name} tools`, 'QuickToolBox', BRAND, 'NumSkillz']).slice(0, 25);
+    `${n} QuickToolBox`, `QuickToolBox ${n}`, `NumSkillz ${n}`, `${n} NumSkillz Tools`, `${t.category_name} tools`, 'NumSkillz Tools', 'QuickToolBox', BRAND, 'NumSkillz']).slice(0, 28);
 }
 export function categoryKeywords(c: { name: string; seo_keywords?: string }, toolNames: string[]) {
-  return uniq([...splitKeywords(c.seo_keywords ?? ''), `${c.name} tools`, `free ${c.name.toLowerCase()} tools online`, `QuickToolBox ${c.name.toLowerCase()} tools`, ...toolNames, 'QuickToolBox', BRAND, 'NumSkillz']).slice(0, 25);
+  return uniq([...splitKeywords(c.seo_keywords ?? ''), `${c.name} tools`, `free ${c.name.toLowerCase()} tools online`, `QuickToolBox ${c.name.toLowerCase()} tools`, `NumSkillz ${c.name.toLowerCase()} tools`, ...toolNames, 'NumSkillz Tools', 'QuickToolBox', BRAND, 'NumSkillz']).slice(0, 28);
 }
 
 export function pageMeta({ title, description, path, siteName, noindex, keywords, type = 'website' }: { title: string; description: string; path: string; siteName: string; noindex?: boolean; keywords?: string[]; type?: 'website' | 'article' }): Metadata {

@@ -3,12 +3,12 @@
 // Bump SEO_PACK_VERSION when this file adds new content, so it runs once more.
 import type { Query } from '../lib/db';
 
-const SEO_PACK_VERSION = 'v2';
+const SEO_PACK_VERSION = 'v3';
 
 /** Old default keyword list; a saved value equal to it (or empty) is replaced by the new one. */
 const OLD_KEYWORDS = 'QuickToolBox, QuickToolBox by NumSkillz, NumSkillz, numskillz.in, free online tools, QR code generator, QR code designer, link in bio page, PDF to JPG, image to PDF, image converter, currency converter, EMI calculator, SIP calculator, GST calculator, online calculators India';
 
-export const BRAND_KEYWORDS = [
+const KEYWORDS_V2 = [
   'QuickToolBox', 'QuickToolBox by NumSkillz', 'Quick Tool Box', 'Quick ToolBox', 'quicktoolbox numskillz', 'quick tool box by numskillz',
   'NumSkillz', 'NumSkillz tools', 'numskillz.in', 'quicktoolbox.numskillz.in', 'free online tools', 'free online tools India',
   'online tools for students', 'tools for small business', 'QR code generator', 'free QR code generator no sign up', 'WhatsApp QR code',
@@ -17,12 +17,70 @@ export const BRAND_KEYWORDS = [
   'EMI calculator', 'SIP calculator', 'GST calculator', 'percentage calculator', 'word counter', 'online calculators India',
 ].join(', ');
 
-export const HOME_TITLE = 'QuickToolBox by NumSkillz - Free Online Tools: QR Code, PDF, Image and Calculators';
-export const HOME_DESCRIPTION = 'QuickToolBox by NumSkillz: free QR code generator, PDF and image tools, EMI, SIP and GST calculators. No sign-up, files stay on your device.';
+export const BRAND_KEYWORDS = [
+  'NumSkillz Tools', 'NumSkillz online tools', 'NumSkillz free tools', 'NumSkillz tool box', 'NumSkillz ToolBox', 'NumSkillz tools website',
+  'NumSkillz QR code generator', 'NumSkillz PDF tools', 'NumSkillz image tools', 'NumSkillz calculator', 'NumSkillz EMI calculator',
+  'QuickToolBox', 'QuickToolBox by NumSkillz', 'Quick Tool Box', 'Quick ToolBox', 'quicktoolbox numskillz', 'quick tool box by numskillz',
+  'NumSkillz', 'numskillz.in', 'quicktoolbox.numskillz.in', 'free online tools', 'free online tools India',
+  'online tools for students', 'tools for small business', 'QR code generator', 'free QR code generator no sign up', 'WhatsApp QR code',
+  'UPI QR code generator', 'QR code designer', 'link in bio page', 'digital visiting card', 'PDF to JPG', 'image to PDF', 'merge PDF',
+  'compress image', 'resize image', 'photo and signature resizer', 'JPG to PNG', 'currency converter', 'dollar to rupee',
+  'EMI calculator', 'SIP calculator', 'GST calculator', 'percentage calculator', 'word counter', 'online calculators India',
+].join(', ');
+
+const HOME_TITLE_V2 = 'QuickToolBox by NumSkillz - Free Online Tools: QR Code, PDF, Image and Calculators';
+const HOME_DESCRIPTION_V2 = 'QuickToolBox by NumSkillz: free QR code generator, PDF and image tools, EMI, SIP and GST calculators. No sign-up, files stay on your device.';
+export const HOME_TITLE = 'NumSkillz Tools | QuickToolBox - Free QR, PDF and Image Tools';
+export const HOME_DESCRIPTION = 'NumSkillz Tools (QuickToolBox by NumSkillz): free QR code generator, PDF and image tools, EMI, SIP and GST calculators. No sign-up, files stay on your device.';
 
 type SeoPost = { title: string; slug: string; cat: string; tool: string; excerpt: string; seo_title: string; seo_description: string; tags: string; body: string; faqs: [string, string][] };
 
 const POSTS: SeoPost[] = [
+  {
+    title: 'NumSkillz Tools: every free online tool by NumSkillz',
+    slug: 'numskillz-tools',
+    cat: 'Guides', tool: 'qr-code-generator',
+    excerpt: 'NumSkillz Tools is the free tools website of NumSkillz, also called QuickToolBox. Here is the full list of QR, PDF, image and calculator tools.',
+    seo_title: 'NumSkillz Tools - Free Online Tools by NumSkillz',
+    seo_description: 'NumSkillz Tools (QuickToolBox): free QR code generator, PDF and image tools, EMI, SIP and GST calculators by NumSkillz. No sign-up, works on phone.',
+    tags: 'NumSkillz Tools, NumSkillz online tools, NumSkillz free tools, NumSkillz tool box, QuickToolBox by NumSkillz, numskillz.in',
+    body: `**NumSkillz Tools** is the free online tools website of **NumSkillz**. The same site is also called **QuickToolBox**, and it lives at **quicktoolbox.numskillz.in**. If you searched for NumSkillz tools, NumSkillz online tools or the NumSkillz tool box, you are in the right place.
+
+The name is spelled **NumSkillz**, with a z at the end.
+
+## What you can do with NumSkillz Tools
+
+- **QR codes:** make a [free QR code](/qr-code/qr-code-generator/) for a website, WhatsApp, UPI payment, location or phone number. Download PNG or SVG, no sign-up.
+- **QR posters:** design a print ready shop poster or table stand with the [QR code designer](/qr-code/qr-code-designer/).
+- **Link page:** put all your social links, contacts and a QR code on [one link in bio page](/qr-code/link-hub/).
+- **PDF tools:** convert PDF to JPG, image to PDF and merge PDF files in your browser.
+- **Image tools:** resize, compress and convert photos, and make the photo and signature sizes exam forms ask for.
+- **Calculators:** EMI, SIP, GST, percentage and more, with the steps shown.
+- **Text tools:** word and character counter for essays, posts and assignments.
+
+Browse every tool on the [home page](/).
+
+## Why use NumSkillz Tools
+
+- **Free:** every tool is free, with no watermark and no account.
+- **Private:** image and PDF tools run on your own device, so your files are not uploaded.
+- **Fast on phones:** pages are light and work on slow connections.
+- **Made in India:** rupee, GST, UPI and exam form sizes are built in.
+
+## How to find NumSkillz Tools again
+
+Search **NumSkillz Tools** or **QuickToolBox by NumSkillz** on Google, or open quicktoolbox.numskillz.in directly. You can also add the site to your phone home screen from the browser menu so it opens like an app.
+
+## About NumSkillz
+
+NumSkillz builds simple, useful products for students and small businesses. NumSkillz Tools is one of them. Read more [about QuickToolBox](/blog/quicktoolbox-by-numskillz/).`,
+    faqs: [
+      ['What is NumSkillz Tools?', 'NumSkillz Tools is the free online tools website of NumSkillz, also called QuickToolBox. It has QR code, PDF, image and calculator tools at quicktoolbox.numskillz.in.'],
+      ['Are NumSkillz Tools free?', 'Yes. Every tool is free to use, with no sign-up and no watermark.'],
+      ['Is NumSkillz Tools the same as QuickToolBox?', 'Yes. QuickToolBox is the name of the NumSkillz tools website. Both names point to quicktoolbox.numskillz.in.'],
+      ['How do I spell NumSkillz?', 'NumSkillz is spelled N-u-m-S-k-i-l-l-z, with a z at the end.'],
+    ],
+  },
   {
     title: 'QuickToolBox by NumSkillz: free online tools in one place',
     slug: 'quicktoolbox-by-numskillz',
@@ -500,9 +558,9 @@ export async function ensureSeoPack(q: Query) {
   // Brand keywords and home text: fill only when empty or still the old default.
   const saved = Object.fromEntries((await q("select key, value from site_settings where key in ('seo_keywords','home_title','home_description')")).map((r) => [r.key, r.value]));
   const put = (key: string, value: string) => q('insert into site_settings (key,value) values ($1,$2) on conflict (key) do update set value=$2', [key, value]);
-  if (!saved.seo_keywords || saved.seo_keywords === OLD_KEYWORDS) await put('seo_keywords', BRAND_KEYWORDS);
-  if (!saved.home_title) await put('home_title', HOME_TITLE);
-  if (!saved.home_description) await put('home_description', HOME_DESCRIPTION);
+  if (!saved.seo_keywords || saved.seo_keywords === OLD_KEYWORDS || saved.seo_keywords === KEYWORDS_V2) await put('seo_keywords', BRAND_KEYWORDS);
+  if (!saved.home_title || saved.home_title === HOME_TITLE_V2) await put('home_title', HOME_TITLE);
+  if (!saved.home_description || saved.home_description === HOME_DESCRIPTION_V2) await put('home_description', HOME_DESCRIPTION);
 
   const ids: Record<string, number> = {};
   for (const t of await q('select id, slug from tools')) ids[t.slug] = t.id;
