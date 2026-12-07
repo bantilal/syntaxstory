@@ -5,14 +5,16 @@ import { SITE_URL } from '@/lib/seo';
 // Pages are rendered on the server per request, so admin changes are live at once.
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/icons/icon.svg' } };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#E8ECF3' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#D5E3F4' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN">
-      <head>
+    <html lang="en-IN" suppressHydrationWarning>
+      <head suppressHydrationWarning>
         {/* Holds ad requests until the visitor accepts cookies (see ConsentBanner). */}
-        <script dangerouslySetInnerHTML={{ __html: '(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1' }} />
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1' }} />
+        {/* Applies the saved light or dark choice before the page paints, so there is no flash. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('qtb-theme');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}" }} />
       </head>
       <body>{children}</body>
     </html>

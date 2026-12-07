@@ -2,6 +2,16 @@
 import { useEffect, useState } from 'react';
 import Icon from '../ui/Icon';
 
+// The choice is kept in a cookie (one year) and in localStorage, so it survives reloads even if one of them is blocked.
+const KEY = 'consent';
+export function readChoice(): string {
+  try { const v = localStorage.getItem(KEY); if (v) return v; } catch { /* storage blocked */ }
+  return document.cookie.split('; ').find((c) => c.startsWith(`${KEY}=`))?.split('=')[1] ?? '';
+}
+function saveChoice(v: string) {
+  try { localStorage.setItem(KEY, v); } catch { /* storage blocked */ }
+  document.cookie = `${KEY}=${v}; max-age=31536000; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+}
 function load(src: string) {
   if (document.querySelector(`script[src="${src}"]`)) return;
   const s = document.createElement('script'); s.async = true; s.src = src; s.crossOrigin = 'anonymous'; document.head.appendChild(s);
@@ -21,13 +31,13 @@ export default function ConsentBanner({ enabled, gaId, adsId }: { enabled: boole
   const [manage, setManage] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   useEffect(() => {
-    const saved = localStorage.getItem('consent');
+    const saved = readChoice();
     if (saved) apply(saved, gaId, adsId); else if (enabled) setOpen(true);
     const reopen = () => setOpen(true);
     window.addEventListener('consent-open', reopen);
     return () => window.removeEventListener('consent-open', reopen);
   }, [enabled, gaId, adsId]);
-  const choose = (v: string) => { localStorage.setItem('consent', v); setOpen(false); apply(v, gaId, adsId); window.dispatchEvent(new Event('consent')); };
+  const choose = (v: string) => { saveChoice(v); setOpen(false); apply(v, gaId, adsId); window.dispatchEvent(new Event('consent')); };
   if (!open) return null;
   return (
     <div className="consent glass rise" role="dialog" aria-label="Your privacy choices">

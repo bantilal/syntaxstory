@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 import { ActionForm } from '@/components/admin/Forms';
@@ -17,7 +18,7 @@ export default async function Login() {
         <ActionForm action={login}>
           <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" className="input" autoComplete="username" required /></div>
           <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" className="input" autoComplete="current-password" required /></div>
-          <div className="kv small" style={{ marginBottom: 16 }}><label><input type="checkbox" className="checkbox" name="keep" /> Keep me signed in</label><span className="muted">Forgot password? Ask the owner.</span></div>
+          <div className="kv small" style={{ marginBottom: 16 }}><label><input type="checkbox" className="checkbox" name="keep" /> Keep me signed in</label><Link href="/admin/forgot/">Forgot password?</Link></div>
           <button className="btn primary block">Sign in</button>
         </ActionForm>
       </div>

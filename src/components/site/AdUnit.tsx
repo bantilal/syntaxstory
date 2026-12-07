@@ -2,13 +2,14 @@
 // Real AdSense unit. Loads only after consent. The box and label show once Google fills the ad;
 // if there is no ad (unfilled or blocked) nothing is left behind.
 import { useEffect, useRef, useState } from 'react';
+import { readChoice } from './ConsentBanner';
 
 export default function AdUnit({ client, slot, style, empty }: { client: string; slot: string; style: React.CSSProperties; empty: React.ReactNode }) {
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<'loading' | 'filled' | 'none'>('loading');
   const ins = useRef<HTMLModElement>(null);
   useEffect(() => {
-    const check = () => setConsent(localStorage.getItem('consent') === 'all');
+    const check = () => setConsent(readChoice() === 'all');
     check(); window.addEventListener('consent', check);
     return () => window.removeEventListener('consent', check);
   }, []);

@@ -14,12 +14,21 @@ export default function SiteHeader({ siteName, items }: { siteName: string; item
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, []);
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.getAttribute('data-theme') === 'dark'), []);
+  const toggle = () => {
+    const next = !dark; setDark(next);
+    if (next) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('qtb-theme', next ? 'dark' : 'light'); } catch { /* private mode */ }
+  };
   const brand = <Link href="/" className="brand"><span className="iconwell"><Icon name="layers" /></span>{siteName}</Link>;
   return (
     <header className="container header">
       {brand}
       <nav className="nav" aria-label="Main">{items.map((i) => <Link key={i.path} href={i.path} aria-current={path.startsWith(i.path) ? 'page' : undefined}>{i.name}</Link>)}</nav>
       <div className="header-actions">
+        <button type="button" className="btn iconbtn" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark} onClick={toggle}><Icon name={dark ? 'sun' : 'moon'} /></button>
+        <Link href="/account/" className="btn iconbtn" aria-label="Your account"><Icon name="users" /></Link>
         <Link href="/search/" className="btn iconbtn" aria-label="Search"><Icon name="search" /></Link>
         <Link href="/search/" className="btn primary all-tools">All tools</Link>
         <button className="btn iconbtn menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>

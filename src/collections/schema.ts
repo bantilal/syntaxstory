@@ -53,6 +53,32 @@ create table if not exists audit_log (
   id serial primary key, user_id int references users(id) on delete set null, area text not null, action text not null,
   target text not null default '', badge text not null default '', created_at timestamptz not null default now());
 create table if not exists rate_limits (key text primary key, count int not null, reset_at timestamptz not null);
+create table if not exists profiles (
+  slug text primary key, name text not null, title text not null default '', bio text not null default '',
+  theme text not null default 'blue', links text not null default '[]', key_hash text not null,
+  views int not null default 0, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table if not exists profile_clicks (
+  slug text not null references profiles(slug) on delete cascade, link_id text not null, clicks int not null default 0, primary key (slug, link_id));
+create table if not exists members (
+  id serial primary key, name text not null, email text not null, email_key text not null unique, password_hash text not null,
+  verified boolean not null default false, code_hash text not null default '', code_expires timestamptz, code_tries int not null default 0,
+  last_login timestamptz, blocked boolean not null default false, created_at timestamptz not null default now());
+alter table members add column if not exists last_login timestamptz;
+alter table members add column if not exists blocked boolean not null default false;
+create table if not exists member_sessions (
+  token_hash text primary key, member_id int not null references members(id) on delete cascade, expires_at timestamptz not null);
+alter table profiles add column if not exists member_id int references members(id) on delete set null;
+alter table profiles add column if not exists qr_mode text not null default 'page';
+alter table profiles add column if not exists design text not null default '{}';
+alter table profiles add column if not exists layout text not null default '';
+create table if not exists profile_stats (
+  slug text not null references profiles(slug) on delete cascade, day date not null, kind text not null, count int not null default 0, primary key (slug, day, kind));
+-- One-time email codes (password reset, recovery email check). Only a hash of the code is stored.
+create table if not exists auth_codes (
+  kind text not null, ref text not null, code_hash text not null, extra text not null default '',
+  expires_at timestamptz not null, tries int not null default 0, primary key (kind, ref));
+-- A personal address for admin password reset codes. Kept in the admin area only.
+alter table users add column if not exists recovery_email text not null default '';
 -- Hosts like Supabase expose the public schema over a web API. Row level security with no
 -- policies blocks that route; the app connects as the table owner, so it is not affected.
 do $$ declare t record; begin

@@ -10,7 +10,7 @@ export const ROLE_NAMES: Record<Role, string> = { owner: 'Owner', editor: 'Edito
 export const PERMISSIONS: Record<Area, Role[]> = { content: ['owner', 'editor'], seo: ['owner', 'editor', 'seo'], ads: ['owner'], users: ['owner'], settings: ['owner'] };
 export const can = (role: Role, area: Area) => PERMISSIONS[area].includes(role);
 
-export type User = { id: number; name: string; email: string; role: Role; totp_enabled: boolean; totp_secret: string; verified: boolean };
+export type User = { id: number; name: string; email: string; role: Role; totp_enabled: boolean; totp_secret: string; verified: boolean; recovery_email: string };
 const COOKIE = 'admin_session';
 
 export async function createSession(userId: number, verified: boolean, keep: boolean) {

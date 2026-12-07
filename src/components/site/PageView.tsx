@@ -1,10 +1,12 @@
 'use client';
+// Counts one page view per page opened. Only the path is sent, nothing that identifies the visitor.
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
-// Anonymous counter: only the path and the day are stored.
 export default function PageView() {
   const path = usePathname();
-  useEffect(() => { navigator.sendBeacon?.('/api/view/', path); }, [path]);
+  useEffect(() => {
+    try { navigator.sendBeacon('/api/view/', path); } catch { /* counting is optional */ }
+  }, [path]);
   return null;
 }

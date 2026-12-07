@@ -1,4 +1,5 @@
 import { q } from './db';
+import { memo, bust } from './cache';
 
 export const DEFAULTS = {
   site_name: 'QuickToolBox', tagline: 'Free online tools that just work', contact_email: 'contact@syntaxstory.in',
@@ -12,10 +13,11 @@ export const DEFAULTS = {
 };
 export type Settings = typeof DEFAULTS;
 
-export async function getSettings(): Promise<Settings> {
+export const getSettings = (): Promise<Settings> => memo('settings', async () => {
   const rows = await q<{ key: string; value: string }>('select key, value from site_settings');
   return { ...DEFAULTS, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
-}
+});
 export async function setSetting(key: keyof Settings, value: string) {
   await q('insert into site_settings (key,value) values ($1,$2) on conflict (key) do update set value=$2', [key, value]);
+  bust();
 }

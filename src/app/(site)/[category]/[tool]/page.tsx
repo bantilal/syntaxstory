@@ -9,6 +9,7 @@ import ToolRunner from '@/tools/registry';
 import { schedule, byYear } from '@/tools/emi/calc';
 import { findRedirect, getFaqs, getTools, toolPath } from '@/collections/queries';
 import { q } from '@/lib/db';
+import { memo } from '@/lib/cache';
 import { getSettings } from '@/lib/settings';
 import { pageMeta } from '@/lib/seo';
 import { appSchema } from '@/lib/schema';
@@ -34,7 +35,7 @@ export async function generateMetadata(props: Props) {
 // Order is fixed by design page 14: title, slot A, tool, how it works, slot B, worked example, FAQ, related.
 export default async function ToolPage(props: Props) {
   const { tool, tools } = await load(props);
-  const [faqs, presets] = await Promise.all([getFaqs('tool', tool.id), q('select id,name,width,height,max_kb from presets where tool_id=$1 order by id', [tool.id])]);
+  const [faqs, presets] = await Promise.all([getFaqs('tool', tool.id), memo(`presets:${tool.id}`, () => q('select id,name,width,height,max_kb from presets where tool_id=$1 order by id', [tool.id]))]);
   const related = tool.related.split(',').map((x) => tools.find((t) => t.slug === x.trim() && t.status === 'live')).filter(Boolean).slice(0, 3) as typeof tools;
   const example = tool.component_key === 'emi' ? byYear(schedule(500000, 8.5, 60)).slice(0, 3) : null;
   return (

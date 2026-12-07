@@ -1,8 +1,10 @@
 [data-theme="dark"] {
-  --surface:#222B3A; --surface-2:#283243; --shadow-d:#161C27; --shadow-l:#2E3A4E;
-  --text:#E8EEF8; --text-muted:#A3B0C6; --line:#33415A; --accent:#2DD4BF; --accent-2:#A5B4FC;
+  --surface:#18233A; --surface-2:#1E2B45; --shadow-d:#0F1729; --shadow-l:#26385A;
+  --text:#E6EEFB; --text-muted:#9DB0CF; --line:#2D4066; --dash:#47608F; --accent:#38C7E0; --accent-2:#A5B4FC;
   --warn:#FBBF24; --danger:#FCA5A5; --ok:#4ADE80;
-  --glass-bg:linear-gradient(135deg, rgba(46,58,78,.92), rgba(34,43,58,.75));
+  --glass-bg:linear-gradient(135deg, rgba(38,56,90,.92), rgba(24,35,58,.75)); --glass-edge:rgba(120,150,200,.25);
+  --primary-from:#38C7E0; --primary-to:#1F9DBA; --primary-glow:rgba(0,0,0,.45);
   color-scheme:dark;
 }
-[data-theme="dark"] .btn.primary { color:#0B2530; }
+[data-theme="dark"] .btn.primary { color:#07202B; }
+[data-theme="dark"] .badge { background:rgba(157,176,207,.18); }

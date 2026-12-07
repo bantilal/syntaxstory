@@ -2,7 +2,9 @@
 import { q } from '../lib/db';
 import { TOOL_SELECT, toolPath, type Post, type Tool } from './queries';
 
-export const COMPONENT_KEYS = ['emi', 'sip', 'gst', 'fd', 'age', 'percentage', 'word-counter', 'image-resize', 'image-compress', 'pdf-merge', 'photo-signature'];
+export const COMPONENT_KEYS = ['emi', 'sip', 'gst', 'fd', 'age', 'percentage', 'word-counter', 'image-resize', 'image-compress', 'pdf-merge', 'photo-signature', 'image-convert', 'pdf-to-image', 'image-to-pdf', 'qr', 'qr-design', 'qr-studio', 'link-hub', 'currency'];
+/** Keys may carry a setting after a colon (image-convert:jpg>png). */
+export const isComponentKey = (k: string) => COMPONENT_KEYS.includes(k.split(':')[0]);
 export const STATUS_LABEL: Record<string, string> = { live: 'Live', draft: 'Draft', review: 'Needs review', soon: 'Soon' };
 export const INDEX_LABEL: Record<string, string> = { indexed: 'Indexed', pending: 'Pending', unknown: 'Unknown' };
 

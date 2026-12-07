@@ -1,5 +1,6 @@
 import Topbar from '@/components/admin/Topbar';
 import { ActionForm } from '@/components/admin/Forms';
+import RecoveryEmail from '@/components/admin/RecoveryEmail';
 import { requireUser } from '@/lib/auth';
 import { changePassword, enableTotp, startTotp } from '../../actions';
 
@@ -28,6 +29,7 @@ export default async function Security() {
             </ActionForm>
           )}
         </section>
+        <RecoveryEmail current={user.recovery_email} account={user.email} />
         <section className="card">
           <h3>Change password</h3>
           <ActionForm action={changePassword}>

@@ -1,6 +1,7 @@
 // One query function for both real PostgreSQL (DATABASE_URL) and embedded PGlite (local dev).
 import { SCHEMA } from '../collections/schema';
 import { seed } from '../collections/seed';
+import { ensureContent } from '../collections/content-pack';
 import { databaseUrl, urlProblem } from './db-url';
 
 export type Query = <T = any>(text: string, params?: unknown[]) => Promise<T[]>;
@@ -32,6 +33,7 @@ async function connect(): Promise<Query> {
   }
   await exec(SCHEMA);
   await seed(query);
+  await ensureContent(query);
   return query;
 }
 

@@ -7,7 +7,10 @@ import FAQ from '@/components/site/FAQ';
 import HubGrid from '@/components/site/HubGrid';
 import { findRedirect, getCategories, getFaqs, getPosts, getTools, readMinutes } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
-import { pageMeta } from '@/lib/seo';
+import JsonLd from '@/components/ui/JsonLd';
+import { pageMeta, abs } from '@/lib/seo';
+import { breadcrumbSchema } from '@/lib/schema';
+import { toolPath } from '@/collections/queries';
 
 type Props = { params: Promise<{ category: string }> };
 async function load(slug: string) {
@@ -26,10 +29,11 @@ export default async function Hub({ params }: Props) {
   const cat = await load((await params).category);
   const [tools, posts, faqs] = await Promise.all([getTools(), getPosts(), getFaqs('category', cat.id)]);
   const mine = tools.filter((t) => t.category_id === cat.id);
-  const guides = posts.filter((p) => p.category.toLowerCase() === cat.name.toLowerCase()).slice(0, 3);
+  const guides = posts.filter((p) => p.category.toLowerCase() === cat.name.toLowerCase()).slice(0, 6);
   return (
     <main id="main" className="container">
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: cat.name, path: `/${cat.slug}/` }]} />
+      <JsonLd data={[breadcrumbSchema([{ name: 'Home', path: '/' }, { name: cat.name, path: `/${cat.slug}/` }]), { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: mine.filter((t) => t.status === 'live').map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: abs(toolPath(t)) })) }]} />
       <HubGrid tools={mine} label={cat.name.toLowerCase()} title={cat.h1 || cat.name} intro={cat.description} />
       <AdSlot code="H" />
       <div className="grid two section">
@@ -42,6 +46,14 @@ export default async function Hub({ params }: Props) {
         </section>
         <section className="card"><h2 style={{ fontSize: 17 }}>About these {cat.slug === 'finance' ? 'calculators' : 'tools'}</h2><p className="muted">{cat.note}</p></section>
       </div>
+      {mine.filter((t) => t.status === 'live').length > 0 && (
+        <section className="card section">
+          <h2 style={{ fontSize: 17 }}>What each {cat.name.toLowerCase()} tool does</h2>
+          <div className="list">
+            {mine.filter((t) => t.status === 'live').map((t) => <Link key={t.id} href={toolPath(t)} className="row"><span className="iconwell"><Icon name={t.icon} /></span><span className="grow"><b>{t.name}</b><small>{t.short_promise}</small></span><span className="small muted">How to use</span><Icon name="right" /></Link>)}
+          </div>
+        </section>
+      )}
       <FAQ items={faqs} />
     </main>
   );

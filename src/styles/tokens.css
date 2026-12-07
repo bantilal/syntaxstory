@@ -1,11 +1,16 @@
 /* tokens.css (Q1) change values here only */
+:root, [data-theme="light"] {
+  /* Soft sky-blue surface: easier on the eyes than near-white. */
+  --surface:#D5E3F4; --surface-2:#E0EBF8; --shadow-d:#A6BCD9; --shadow-l:#EBF3FD;
+  --text:#14253D; --text-muted:#44587A; --line:#B6CAE3; --dash:#8CA6C8;
+  --accent:#0B6E8A; --accent-2:#4C3FB5; --warn:#B45309; --danger:#B42318; --ok:#15803D;
+  --glass-bg:linear-gradient(135deg, rgba(232,241,252,.82), rgba(214,228,246,.5));
+  --glass-edge:rgba(232,241,252,.85);
+  --primary-from:#0E7FA0; --primary-to:#0A6482; --primary-glow:rgba(11,110,138,.3);
+}
 :root {
-  --surface:#E8ECF3; --surface-2:#EFF2F8; --shadow-d:#C3CAD8; --shadow-l:#FFFFFF;
-  --text:#1B2A41; --text-muted:#566478; --line:#D3DAE6;
-  --accent:#0F766E; --accent-2:#4C3FB5; --warn:#B45309; --danger:#B42318; --ok:#15803D;
   --r-xs:8px; --r-sm:12px; --r-md:20px; --r-lg:28px; --r-pill:999px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px;
-  --glass-bg:linear-gradient(135deg, rgba(255,255,255,.82), rgba(255,255,255,.42));
   --glass-blur:18px; --persp:1000px; --tilt-max:8deg;
   --z-0:0; --z-1:10; --z-2:20; --z-3:30; --z-4:40;
   --ease:cubic-bezier(.22,.8,.3,1); --t-fast:140ms; --t-base:240ms; --t-slow:420ms;

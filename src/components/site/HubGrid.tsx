@@ -4,7 +4,14 @@ import Icon from '../ui/Icon';
 import ToolCard from './ToolCard';
 import type { Tool } from '@/collections/queries';
 
-const GROUPS: Record<string, string[]> = { Loans: ['emi-calculator'], Savings: ['sip-calculator', 'fd-calculator', 'simple-interest'], Tax: ['gst-calculator', 'salary-breakup'] };
+const GROUPS: Record<string, string[]> = {
+  Loans: ['emi-calculator'], Savings: ['sip-calculator', 'fd-calculator', 'simple-interest'], Tax: ['gst-calculator', 'salary-breakup'],
+  Currency: ['currency-converter', 'usd-to-inr', 'eur-to-inr', 'gbp-to-inr', 'aed-to-inr', 'sar-to-inr', 'aud-to-inr'],
+  Convert: ['image-converter', 'jpg-to-png', 'png-to-jpg', 'webp-to-jpg', 'webp-to-png', 'jpg-to-webp', 'png-to-webp', 'pdf-to-jpg', 'pdf-to-png', 'image-to-pdf', 'jpg-to-pdf', 'png-to-pdf'],
+  'Resize and shrink': ['resize-image', 'compress-image', 'photo-signature-resizer'], Combine: ['merge-pdf'],
+  Messaging: ['whatsapp-qr-code-generator', 'sms-qr-code-generator', 'phone-qr-code-generator', 'email-qr-code-generator'], Payments: ['upi-qr-code-generator'],
+  Share: ['qr-code-generator', 'link-hub', 'website-qr-code', 'social-media-qr-code-generator', 'vcard-qr-code-generator', 'wifi-qr-code-generator', 'text-qr-code-generator', 'location-qr-code-generator'],
+};
 
 export default function HubGrid({ tools, label, title, intro }: { tools: Tool[]; label: string; title: string; intro: string }) {
   const [text, setText] = useState('');

@@ -1,6 +1,7 @@
 'use server';
 // Every admin change goes through here. Each action checks the role first and writes the audit log.
 import { revalidatePath } from 'next/cache';
+import { bust } from '@/lib/cache';
 import { redirect } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { audit, createSession, currentSession, destroySession, requireUser, verifySession, type Role } from '@/lib/auth';
@@ -8,14 +9,18 @@ import { allow, clientIp } from '@/lib/rate-limit';
 import { hashPassword, newTotpSecret, randomToken, safeEqual, sha256, verifyPassword, verifyTotp } from '@/lib/security';
 import { DEFAULTS, getSettings, setSetting, type Settings } from '@/lib/settings';
 import { slugify } from '@/lib/format';
-import { COMPONENT_KEYS } from '@/collections/admin';
+import { isComponentKey } from '@/collections/admin';
+import { sendMail } from '@/lib/mail';
+import { noticeEmail, otpEmail, type NoticeKind } from '@/lib/mail-template';
+import { issueCode, useCode } from '@/lib/auth-code';
+import { SITE_URL } from '@/lib/seo';
 
 export type State = { ok?: string; error?: string; codes?: string[]; password?: string } | null;
 
 const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
 const long = (f: FormData, k: string) => String(f.get(k) ?? '').replace(/\r/g, '').slice(0, 60000);
 const int = (f: FormData, k: string) => { const n = Number(f.get(k)); return Number.isInteger(n) ? n : 0; };
-const refresh = () => revalidatePath('/', 'layout');
+const refresh = () => { bust(); revalidatePath('/', 'layout'); };
 /** Redirect back with a toast message. */
 function back(path: string, ok: string, error = ''): never {
   refresh();
@@ -95,7 +100,69 @@ export async function changePassword(_: State, f: FormData): Promise<State> {
   if (next.length < 10) return { error: 'Use at least 10 characters.' };
   await q('update users set password_hash=$1 where id=$2', [hashPassword(next), user.id]);
   await audit(user.id, 'users', 'Changed own password', user.email);
-  return { ok: 'Password changed.' };
+  await notify(user, 'password-changed');
+  return { ok: 'Password changed. We sent a note to your email.' };
+}
+
+/* ---------- forgot password and recovery email ---------- */
+type Who = { id: number; name: string; email: string; recovery_email?: string };
+/** Where an admin's codes go: the personal recovery email if one is confirmed, else the account email. */
+const inbox = (u: Who) => u.recovery_email || u.email;
+async function notify(u: Who, kind: NoticeKind) {
+  const s = await getSettings(), m = noticeEmail(kind, u.name, s.site_name, SITE_URL, `${SITE_URL}/admin/forgot/`);
+  for (const to of new Set([u.email, u.recovery_email].filter(Boolean) as string[])) await sendMail(to, m.subject, m.text, m.html);
+}
+export async function requestAdminReset(_: State, f: FormData): Promise<State> {
+  const email = str(f, 'email', 120).toLowerCase();
+  if (!emailOk(email)) return { error: 'Enter your admin email address.' };
+  if (!(await allow(`areset:${await clientIp()}`, 5, 3600)) || !(await allow(`areset:${email}`, 3, 3600))) return { error: 'Too many tries. Please wait an hour.' };
+  const user = await one<Who>('select id, name, email, recovery_email from users where email=$1', [email]);
+  if (user) {
+    const s = await getSettings(), mail = otpEmail('admin-reset', await issueCode('admin-reset', user.id), user.name, s.site_name, SITE_URL);
+    const sent = await sendMail(inbox(user), mail.subject, mail.text, mail.html);
+    if (!sent.ok) return { error: sent.error };
+  }
+  return { ok: 'If that admin account exists, a 6 digit code was sent to its recovery email.' }; // same answer either way
+}
+export async function resetAdminPassword(_: State, f: FormData): Promise<State> {
+  const email = str(f, 'email', 120).toLowerCase(), next = String(f.get('next') ?? '');
+  if (!(await allow(`areset2:${await clientIp()}`, 12, 3600))) return { error: 'Too many tries. Please wait an hour.' };
+  if (next.length < 10) return { error: 'Use a password of at least 10 characters.' };
+  const user = await one<Who>('select id, name, email, recovery_email from users where email=$1', [email]);
+  const r = user ? await useCode('admin-reset', user.id, str(f, 'code', 12)) : { ok: false as const, error: 'This code has expired. Ask for a new one.' };
+  if (!user || !r.ok) return { error: r.ok ? 'Something went wrong.' : r.error };
+  await q('update users set password_hash=$1 where id=$2', [hashPassword(next), user.id]);
+  await q('delete from sessions where user_id=$1', [user.id]); // sign out everywhere
+  await audit(user.id, 'users', 'Reset password with email code', user.email);
+  await notify(user, 'password-reset');
+  return { ok: 'Password changed. You can sign in now.' };
+}
+export async function requestRecoveryEmail(_: State, f: FormData): Promise<State> {
+  const user = await requireUser();
+  const email = str(f, 'email', 120).toLowerCase();
+  if (!emailOk(email)) return { error: 'Enter a full email address.' };
+  if (!(await allow(`arec:${user.id}`, 5, 3600))) return { error: 'Too many tries. Please wait an hour.' };
+  const row = await one('select password_hash from users where id=$1', [user.id]);
+  if (!verifyPassword(String(f.get('current') ?? ''), row.password_hash)) return { error: 'Current password is wrong.' };
+  const s = await getSettings(), mail = otpEmail('recovery', await issueCode('admin-recovery', user.id, email), user.name, s.site_name, SITE_URL);
+  const sent = await sendMail(email, mail.subject, mail.text, mail.html);
+  return sent.ok ? { ok: `We sent a 6 digit code to ${email}. Enter it below to confirm.` } : { error: sent.error };
+}
+export async function confirmRecoveryEmail(_: State, f: FormData): Promise<State> {
+  const user = await requireUser();
+  if (!(await allow(`arec2:${user.id}`, 10, 3600))) return { error: 'Too many tries. Please wait an hour.' };
+  const r = await useCode('admin-recovery', user.id, str(f, 'code', 12));
+  if (!r.ok) return { error: r.error };
+  await q('update users set recovery_email=$1 where id=$2', [r.extra, user.id]);
+  await audit(user.id, 'users', 'Set recovery email', r.extra);
+  await notify({ ...user, recovery_email: r.extra }, 'recovery-set');
+  return { ok: `Recovery email saved: ${r.extra}. Reset codes now go there.` };
+}
+export async function removeRecoveryEmail() {
+  const user = await requireUser();
+  await q("update users set recovery_email='' where id=$1", [user.id]);
+  await audit(user.id, 'users', 'Removed recovery email', user.email);
+  back('/admin/security/', 'Recovery email removed. Codes now go to your account email.');
 }
 
 /* ---------- tools ---------- */
@@ -130,7 +197,7 @@ export async function saveTool(_: State, f: FormData): Promise<State> {
   if (status === 'live') {
     if (!title) return { error: 'Could not publish: title is missing. Open the SEO tab.' };
     if (!desc) return { error: 'Could not publish: meta description is missing. Open the SEO tab.' };
-    if (!COMPONENT_KEYS.includes(key)) return { error: 'Could not publish: choose which tool code runs on this page.' };
+    if (!isComponentKey(key)) return { error: 'Could not publish: choose which tool code runs on this page.' };
   }
   const schedule = str(f, 'publish_at', 30);
   const publishAt = schedule ? new Date(`${schedule}:00+05:30`) : null;
@@ -190,7 +257,7 @@ export async function bulkTools(f: FormData) {
       await q('delete from versions where kind=\'tool\' and ref_id=$1', [id]);
       await q('delete from tools where id=$1', [id]);
     } else if (op === 'publish') {
-      if (!t.seo_title || !t.seo_description || !COMPONENT_KEYS.includes(t.component_key)) continue;
+      if (!t.seo_title || !t.seo_description || !isComponentKey(t.component_key)) continue;
       await q("update tools set status='live', visible=true, publish_at=null, updated_at=now() where id=$1", [id]);
     } else if (op === 'unpublish') await q("update tools set status='draft', updated_at=now() where id=$1", [id]);
     else continue;
@@ -427,6 +494,33 @@ export async function updateUser(f: FormData) {
   await q('delete from sessions where user_id=$1', [id]);
   await audit(me.id, 'users', 'Changed role', target.email, role);
   back('/admin/users/', 'Role updated.');
+}
+
+/* ---------- people who sign up on the public site ---------- */
+export async function updateMember(f: FormData) {
+  const me = await requireUser('users');
+  const id = int(f, 'id'), op = str(f, 'op', 10);
+  const m = await one('select email from members where id=$1', [id]);
+  if (!m) back('/admin/members/', '', 'Member not found.');
+  if (op === 'delete') {
+    await q('delete from profiles where member_id=$1', [id]);
+    await q('delete from members where id=$1', [id]);
+    await audit(me.id, 'users', 'Deleted site member', m.email);
+    back('/admin/members/', 'Member and their pages deleted.');
+  }
+  if (op === 'block' || op === 'unblock') {
+    await q('update members set blocked=$2 where id=$1', [id, op === 'block']);
+    if (op === 'block') await q('delete from member_sessions where member_id=$1', [id]);
+    await audit(me.id, 'users', op === 'block' ? 'Blocked site member' : 'Unblocked site member', m.email);
+    back('/admin/members/', op === 'block' ? 'Member blocked and signed out.' : 'Member unblocked.');
+  }
+  if (op === 'page') {
+    const slug = str(f, 'slug', 40).toLowerCase();
+    await q('delete from profiles where slug=$1 and member_id=$2', [slug, id]);
+    await audit(me.id, 'users', 'Deleted member page', slug);
+    back('/admin/members/', 'Page deleted.');
+  }
+  back('/admin/members/', '', 'Unknown action.');
 }
 
 /* ---------- settings ---------- */

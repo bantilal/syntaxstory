@@ -1,6 +1,6 @@
 .tilt { transform:perspective(var(--persp)) rotateY(-8deg) rotateX(5deg); transition:transform var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease); }
 .tilt:hover { transform:perspective(var(--persp)) rotateY(0) rotateX(0) translateY(-4px); box-shadow:var(--ex-3); }
-.glass { background:var(--glass-bg); backdrop-filter:blur(var(--glass-blur)); border:1px solid rgba(255,255,255,.9); border-radius:var(--r-md); box-shadow:var(--ex-2); }
+.glass { background:var(--glass-bg); backdrop-filter:blur(var(--glass-blur)); border:1px solid var(--glass-edge,rgba(255,255,255,.9)); border-radius:var(--r-md); box-shadow:var(--ex-2); }
 [data-theme="dark"] .glass { border-color:var(--line); }
 .float { animation:float 6s ease-in-out infinite; }
 @keyframes float { 50% { translate:0 -6px; } }

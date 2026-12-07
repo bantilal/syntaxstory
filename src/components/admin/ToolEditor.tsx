@@ -53,7 +53,7 @@ export default function ToolEditor({ tool, categories, siblings, faqs, presets, 
             </div>
             <div className="pair">
               <div className="field"><label htmlFor="category_id">Category</label><select id="category_id" name="category_id" className="input" value={f.category_id} onChange={set('category_id')}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-              <div className="field"><label htmlFor="component_key">Tool code that runs</label><select id="component_key" name="component_key" className="input" value={f.component_key} onChange={set('component_key')}><option value="">Not built yet</option>{componentKeys.map((k) => <option key={k}>{k}</option>)}</select></div>
+              <div className="field"><label htmlFor="component_key">Tool code that runs</label><select id="component_key" name="component_key" className="input" value={f.component_key} onChange={set('component_key')}><option value="">Not built yet</option>{[...new Set([...componentKeys, ...(f.component_key ? [f.component_key] : [])])].map((k) => <option key={k}>{k}</option>)}</select></div>
             </div>
             <div className="pair">
               <div className="field"><label htmlFor="icon">Icon</label><select id="icon" name="icon" className="input" value={f.icon} onChange={set('icon')}>{['calculator', 'chart', 'percent', 'rupee', 'image', 'file', 'text', 'users'].map((i) => <option key={i}>{i}</option>)}</select></div>
