@@ -18,6 +18,7 @@ export const articleSchema = (p: { title: string; excerpt: string; author: strin
   author: { '@type': 'Person', name: p.author }, dateModified: new Date(p.updated_at).toISOString(), mainEntityOfPage: abs(`/blog/${p.slug}/`),
 });
 export const siteSchema = (name: string) => ({
-  '@context': 'https://schema.org', '@type': 'WebSite', name, url: abs('/'),
+  '@context': 'https://schema.org', '@type': 'WebSite', name, alternateName: ['QuickToolBox by NumSkillz', 'NumSkillz QuickToolBox', 'quicktoolbox.numskillz.in'], url: abs('/'),
+  publisher: { '@type': 'Organization', name: 'NumSkillz', url: 'https://numskillz.in', logo: abs('/icons/icon.svg') },
   potentialAction: { '@type': 'SearchAction', target: abs('/search/?q={search_term_string}'), 'query-input': 'required name=search_term_string' },
 });

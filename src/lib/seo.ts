@@ -3,11 +3,12 @@ import type { Metadata } from 'next';
 export const SITE_URL = (process.env.SITE_URL || 'https://quicktoolbox.numskillz.in').replace(/\/$/, '');
 export const abs = (path: string) => SITE_URL + path;
 
-export function pageMeta({ title, description, path, siteName, noindex, type = 'website' }: { title: string; description: string; path: string; siteName: string; noindex?: boolean; type?: 'website' | 'article' }): Metadata {
+export function pageMeta({ title, description, path, siteName, noindex, keywords, type = 'website' }: { title: string; description: string; path: string; siteName: string; noindex?: boolean; keywords?: string[]; type?: 'website' | 'article' }): Metadata {
   return {
     title: { absolute: title.includes(siteName) ? title : `${title} | ${siteName}` },
     description,
     alternates: { canonical: abs(path) },
+    keywords: ['QuickToolBox', 'NumSkillz', 'QuickToolBox by NumSkillz', ...(keywords || [])],
     robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: { title, description, url: abs(path), siteName, type, locale: 'en_IN', images: [abs('/og/default.png')] },
     twitter: { card: 'summary_large_image', title, description },

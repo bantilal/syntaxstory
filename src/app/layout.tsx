@@ -4,7 +4,15 @@ import { SITE_URL } from '@/lib/seo';
 
 // Pages are rendered on the server per request, so admin changes are live at once.
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/icons/icon.svg' } };
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  icons: { icon: '/icons/icon.svg' },
+  applicationName: 'QuickToolBox by NumSkillz',
+  authors: [{ name: 'NumSkillz', url: 'https://numskillz.in' }],
+  creator: 'NumSkillz',
+  publisher: 'NumSkillz',
+  keywords: ['QuickToolBox', 'QuickToolBox by NumSkillz', 'NumSkillz', 'numskillz.in', 'free online tools', 'QR code generator', 'QR code designer', 'link in bio page', 'PDF to JPG', 'image to PDF', 'image converter', 'currency converter', 'EMI calculator', 'SIP calculator', 'GST calculator', 'online calculators India'],
+};
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#D5E3F4' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

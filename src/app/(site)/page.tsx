@@ -14,7 +14,7 @@ import { siteSchema } from '@/lib/schema';
 
 export async function generateMetadata() {
   const s = await getSettings();
-  return pageMeta({ title: `${s.tagline} - QR Code, PDF, Image Tools and Calculators`, description: 'Free online QR code generator, PDF to JPG, image to PDF, image converter and calculators. No sign-up. Your files stay on your device.', path: '/', siteName: s.site_name });
+  return pageMeta({ title: `${s.site_name} by NumSkillz - Free Online QR Code, PDF, Image Tools and Calculators`, description: 'QuickToolBox by NumSkillz: free QR code generator, link page, PDF to JPG, image to PDF, currency converter and calculators. No sign-up, files stay on your device.', path: '/', siteName: s.site_name, keywords: ['free online tools', 'QR code generator free', 'PDF to JPG online', 'image to PDF', 'currency converter USD to INR', 'EMI calculator India'] });
 }
 
 export default async function Home() {
