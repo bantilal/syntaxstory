@@ -3,7 +3,8 @@ import SiteFooter from '@/components/layout/SiteFooter';
 import ConsentBanner from '@/components/site/ConsentBanner';
 import AdSlot from '@/components/site/AdSlot';
 import PageView from '@/components/site/PageView';
-import { getCategories } from '@/collections/queries';
+import { getCategories, getTools, toolPath } from '@/collections/queries';
+import { toneOf } from '@/lib/tone';
 import { getSettings } from '@/lib/settings';
 import { adsClient, adsScriptUrl } from '@/lib/ads';
 import { splitKeywords } from '@/lib/seo';
@@ -22,18 +23,21 @@ export async function generateMetadata() {
   };
 }
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [cats, s] = await Promise.all([getCategories(), getSettings()]);
-  const items = [...cats.map((c) => ({ name: c.name, path: `/${c.slug}/`, icon: c.icon })), { name: 'Link page', path: '/account/', icon: 'qr' }, { name: 'Guides', path: '/blog/', icon: 'book' }];
+  const [cats, s, tools] = await Promise.all([getCategories(), getSettings(), getTools()]);
+  const live = tools.filter((t) => t.status === 'live');
+  const groups = cats.map((c) => ({ name: c.name, path: `/${c.slug}/`, icon: c.icon, tone: toneOf(c.slug), tools: live.filter((t) => t.category_id === c.id).map((t) => ({ name: t.name, path: toolPath(t) })) }));
+  const items = [{ name: 'Link page', path: '/qr-code/link-hub/', icon: 'qr' }, { name: 'Guides', path: '/blog/', icon: 'book' }, { name: 'About', path: '/about/', icon: 'layers' }];
+  const popular = ['qr-code-generator', 'compress-image', 'pdf-to-jpg', 'merge-pdf', 'emi-calculator', 'photo-signature-resizer'].map((x) => live.find((t) => t.slug === x)).filter(Boolean).map((t) => ({ name: t!.name, path: toolPath(t!) }));
   const client = adsClient(s.adsense_id);
   return (
     <div data-effects={s.reduce_effects === '1' ? 'reduced' : undefined}>
       {/* AdSense code from src/config/ads.ts. React places async scripts in <head>. */}
       {client && <script async src={adsScriptUrl(client)} crossOrigin="anonymous" />}
       <a className="skip" href="#main">Skip to content</a>
-      <SiteHeader siteName={s.site_name} items={items} />
+      <SiteHeader siteName={s.site_name} groups={groups} items={items} />
       {children}
       <AdSlot place="footer" />
-      <SiteFooter siteName={s.site_name} />
+      <SiteFooter siteName={s.site_name} groups={groups} popular={popular} />
       <ConsentBanner enabled={s.consent_banner === '1'} gaId={s.ga_id} adsId={client} gtmId={s.gtm_id} pixelId={s.meta_pixel_id} />
       <PageView />
     </div>

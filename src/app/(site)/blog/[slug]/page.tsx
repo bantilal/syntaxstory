@@ -14,6 +14,7 @@ import { splitKeywords } from '@/lib/seo';
 import { markdown, headings } from '@/lib/markdown';
 import { date } from '@/lib/format';
 
+import { toneOf } from '@/lib/tone';
 type Props = { params: Promise<{ slug: string }> };
 async function load({ params }: Props) {
   const { slug } = await params;
@@ -36,16 +37,16 @@ export default async function Article(props: Props) {
   const author = p.author || 'Editorial team';
   return (
     <main id="main" className="container narrow">
-      <Breadcrumbs items={[{ name: 'Guides', path: '/blog/' }, { name: p.category || p.title, path: `/blog/${p.slug}/` }]} />
+      <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/blog/' }, { name: p.title, path: `/blog/${p.slug}/` }]} />
       <article>
         <h1>{p.title}</h1>
         <div className="actions small muted"><span className="avatar" aria-hidden="true">{author.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>By {author} · Updated {date(p.updated_at)} · {readMinutes(p.body)} min read</div>
-        {toc.length > 1 && <nav className="glass section" style={{ padding: 16 }} aria-label="On this page"><div className="label">ON THIS PAGE</div>{toc.map((h, i) => <div key={h.id}><a href={`#${h.id}`} style={{ color: 'var(--text)' }}>{i + 1}. {h.text}</a></div>)}</nav>}
+        {toc.length > 1 && <nav className="card toc section" aria-label="On this page"><div className="label">ON THIS PAGE</div>{toc.map((h, i) => <div key={h.id}><a href={`#${h.id}`} style={{ color: 'var(--text)' }}>{i + 1}. {h.text}</a></div>)}</nav>}
         <AdSlot place="guide-top" />
         {(() => { const [a, b] = splitMiddle(markdown(p.body)); return (<><div className="prose section" dangerouslySetInnerHTML={{ __html: a }} />{b && <><AdSlot place="guide-inline" /><div className="prose" dangerouslySetInnerHTML={{ __html: b }} /></>}{!b && <AdSlot place="guide-inline" />}</>); })()}
       </article>
       <AdSlot place="guide-bottom" />
-      {tool && <div className="row section"><span className="iconwell"><Icon name={tool.icon} /></span><span className="grow">Try the {tool.name}<small>Use your own numbers</small></span><Link className="btn primary sm" href={toolPath(tool)}>Open</Link></div>}
+      {tool && <div className="row section try-tool"><span className="iconwell" data-tone={toneOf(tool.category_slug)}><Icon name={tool.icon} /></span><span className="grow">Try the {tool.name}<small>Use your own numbers</small></span><Link className="btn primary sm" href={toolPath(tool)}>Open tool <Icon name="right" size={14} /></Link></div>}
       <FAQ items={faqs} title="FAQ" />
       <JsonLd data={articleSchema({ ...p, author })} />
     </main>

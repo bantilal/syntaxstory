@@ -5,6 +5,8 @@ import SearchBar from '@/components/site/SearchBar';
 import { getPosts, getTools, toolPath } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
 import { pageMeta } from '@/lib/seo';
+import { find } from '@/lib/find';
+import AdSlot from '@/components/site/AdSlot';
 
 type Props = { searchParams: Promise<{ q?: string }> };
 export async function generateMetadata({ searchParams }: Props) {
@@ -18,8 +20,7 @@ export default async function Search({ searchParams }: Props) {
     ...tools.map((t) => ({ name: t.name, path: t.status === 'live' ? toolPath(t) : '', sub: t.status === 'live' ? toolPath(t) : 'Coming soon', icon: t.icon, type: t.status === 'live' ? 'Tool' : 'Soon', text: `${t.name} ${t.short_promise} ${t.category_name}` })),
     ...posts.map((p) => ({ name: p.title, path: `/blog/${p.slug}/`, sub: `/blog/${p.slug}/`, icon: 'book', type: 'Guide', text: `${p.title} ${p.excerpt} ${p.tags}` })),
   ];
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = all.filter((a) => words.every((w) => a.text.toLowerCase().includes(w)));
+  const hits = query.trim() ? find(all, query, (a) => a.text) : all;
   return (
     <main id="main" className="container narrow">
       <h1>{query ? `Results for "${query}"` : 'All tools and guides'}</h1>
@@ -32,6 +33,7 @@ export default async function Search({ searchParams }: Props) {
         })}
         {!hits.length && <div className="well empty">Nothing found. <Link href="/search/">See everything</Link></div>}
       </div>
+      <AdSlot place="search-results" />
     </main>
   );
 }

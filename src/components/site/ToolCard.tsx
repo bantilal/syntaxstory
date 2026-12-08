@@ -2,16 +2,18 @@ import Link from 'next/link';
 import Icon from '../ui/Icon';
 import Badge from '../ui/Badge';
 import type { Tool } from '@/collections/queries';
+import { toneOf } from '@/lib/tone';
 
+/** Compact tool card: coloured icon tile, name, one-line promise. */
 export default function ToolCard({ tool, heading: H = 'h3' }: { tool: Tool; heading?: 'h2' | 'h3' }) {
   const soon = tool.status === 'soon';
+  const tag = soon ? 'Soon' : tool.tag && tool.tag.toLowerCase() !== 'free' ? tool.tag : '';
   const body = (
     <>
-      <div className="tile-top"><span className="iconwell"><Icon name={tool.icon} /></span><Badge>{soon ? 'Soon' : tool.tag || 'Free'}</Badge></div>
-      <H style={{ fontSize: 16, lineHeight: '22px', margin: 0 }}>{tool.name}</H>
+      <span className="iconwell" data-tone={toneOf(tool.category_slug)}><Icon name={tool.icon} /></span>
+      <H>{tool.name}{tag && <Badge>{tag}</Badge>}</H>
       <p>{tool.short_promise}</p>
-      <div className="tile-foot"><span className="small muted">Runs in your browser</span><span className="go"><Icon name="right" size={14} /></span></div>
     </>
   );
-  return soon ? <div className="card tile soon">{body}</div> : <Link className="card tile lift" href={`/${tool.category_slug}/${tool.slug}/`}>{body}</Link>;
+  return soon ? <div className="card tool-card soon">{body}</div> : <Link className="card tool-card lift" href={`/${tool.category_slug}/${tool.slug}/`}>{body}</Link>;
 }
