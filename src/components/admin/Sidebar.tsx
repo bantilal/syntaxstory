@@ -12,7 +12,7 @@ export default function Sidebar({ siteName, groups }: { siteName: string; groups
   return (
     <div>
       <div className="actions" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <Link href="/admin/dashboard/" className="brand"><span className="iconwell"><Icon name="layers" /></span>{siteName} <span className="badge violet">Admin</span></Link>
+        <Link href="/admin/dashboard/" className="brand"><span className="logo-mark"><Icon name="layers" size={20} /></span>{siteName} <span className="badge violet">Admin</span></Link>
         <button className="btn iconbtn sidebar-toggle" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'x' : 'menu'} /></button>
       </div>
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Admin">

@@ -3,7 +3,7 @@
 // Bump SEO_PACK_VERSION when this file adds new content, so it runs once more.
 import type { Query } from '../lib/db';
 
-const SEO_PACK_VERSION = 'v3';
+const SEO_PACK_VERSION = 'v4';
 
 /** Old default keyword list; a saved value equal to it (or empty) is replaced by the new one. */
 const OLD_KEYWORDS = 'QuickToolBox, QuickToolBox by NumSkillz, NumSkillz, numskillz.in, free online tools, QR code generator, QR code designer, link in bio page, PDF to JPG, image to PDF, image converter, currency converter, EMI calculator, SIP calculator, GST calculator, online calculators India';
@@ -312,7 +312,7 @@ Returns from market investments are not guaranteed. Treat the calculator result 
 
 ## Use both to plan your month
 
-1. Write down your monthly take-home pay. The [salary breakup calculator](/finance/salary-breakup/) helps if you only know your CTC.
+1. Write down your monthly take-home pay. The salary breakup calculator (coming soon) helps if you only know your CTC.
 2. Use the EMI calculator to find a loan EMI that leaves room for savings.
 3. Use the SIP calculator to see how much a monthly investment could add up to.
 4. Keep an emergency fund aside before increasing either.
@@ -327,7 +327,7 @@ Returns from market investments are not guaranteed. Treat the calculator result 
 ## Other useful calculators
 
 - [FD calculator](/finance/fd-calculator/) for fixed deposits.
-- [Simple interest calculator](/finance/simple-interest/) for quick checks.
+- Simple interest calculator (coming soon) for quick checks.
 - [GST calculator](/finance/gst-calculator/) for prices with tax.`,
     faqs: [
       ['What is the difference between EMI and SIP?', 'An EMI repays a loan with interest. A SIP is a regular investment that may grow over time.'],
@@ -576,6 +576,9 @@ export async function ensureSeoPack(q: Query) {
   const homeFaqs = new Set((await q("select question from faqs where scope='home'")).map((r) => r.question));
   let order = 100;
   for (const [question, answer] of HOME_FAQS) if (!homeFaqs.has(question)) await q("insert into faqs (scope,ref_id,question,answer,sort_order) values ('home',0,$1,$2,$3)", [question, answer, order++]);
+  // v4: links to tools that are not live yet show as broken in the admin; make them plain text.
+  for (const [from, to] of [['[salary breakup calculator](/finance/salary-breakup/)', 'salary breakup calculator (coming soon)'], ['[Simple interest calculator](/finance/simple-interest/)', 'Simple interest calculator (coming soon)']])
+    await q("update posts set body=replace(body,$1,$2) where slug='emi-vs-sip-calculator-guide' and position($1 in body) > 0", [from, to]);
   for (const [slug, from, to] of TOOL_TITLES) await q('update tools set seo_title=$1 where slug=$2 and seo_title=$3', [to, slug, from]);
   await q("insert into site_settings (key,value) values ('seo_pack',$1) on conflict (key) do update set value=$1", [SEO_PACK_VERSION]);
 }

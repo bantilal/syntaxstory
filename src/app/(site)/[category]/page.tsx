@@ -10,6 +10,7 @@ import { getSettings } from '@/lib/settings';
 import JsonLd from '@/components/ui/JsonLd';
 import { pageMeta, abs, categoryKeywords } from '@/lib/seo';
 import { breadcrumbSchema } from '@/lib/schema';
+import { toneOf } from '@/lib/tone';
 import { toolPath } from '@/collections/queries';
 
 type Props = { params: Promise<{ category: string }> };
@@ -34,7 +35,7 @@ export default async function Hub({ params }: Props) {
     <main id="main" className="container">
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: cat.name, path: `/${cat.slug}/` }]} />
       <JsonLd data={[breadcrumbSchema([{ name: 'Home', path: '/' }, { name: cat.name, path: `/${cat.slug}/` }]), { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: mine.filter((t) => t.status === 'live').map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: abs(toolPath(t)) })) }]} />
-      <HubGrid tools={mine} label={cat.name.toLowerCase()} title={cat.h1 || cat.name} intro={cat.description} />
+      <HubGrid tools={mine} label={cat.name.toLowerCase()} title={cat.h1 || cat.name} intro={cat.description} icon={cat.icon} tone={toneOf(cat.slug)} />
       <AdSlot place="hub-top" />
       <div className="grid two section">
         <section className="card">
@@ -50,7 +51,7 @@ export default async function Hub({ params }: Props) {
         <section className="card section">
           <h2 style={{ fontSize: 17 }}>What each {cat.name.toLowerCase()} tool does</h2>
           <div className="list">
-            {mine.filter((t) => t.status === 'live').map((t) => <Link key={t.id} href={toolPath(t)} className="row"><span className="iconwell"><Icon name={t.icon} /></span><span className="grow"><b>{t.name}</b><small>{t.short_promise}</small></span><span className="small muted">How to use</span><Icon name="right" /></Link>)}
+            {mine.filter((t) => t.status === 'live').map((t) => <Link key={t.id} href={toolPath(t)} className="row"><span className="iconwell" data-tone={toneOf(cat.slug)}><Icon name={t.icon} /></span><span className="grow"><b>{t.name}</b><small>{t.short_promise}</small></span><span className="small muted">How to use</span><Icon name="right" /></Link>)}
           </div>
         </section>
       )}

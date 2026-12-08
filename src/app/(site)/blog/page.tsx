@@ -5,6 +5,7 @@ import { getPosts, readMinutes } from '@/collections/queries';
 import { getSettings } from '@/lib/settings';
 import { pageMeta } from '@/lib/seo';
 import { date } from '@/lib/format';
+import AdSlot from '@/components/site/AdSlot';
 
 type Props = { searchParams: Promise<{ c?: string }> };
 export async function generateMetadata({ searchParams }: Props) {
@@ -32,6 +33,7 @@ export default async function Blog({ searchParams }: Props) {
           <p className="small">{readMinutes(first.body)} min read · Updated {date(first.updated_at)}</p>
         </Link>
       ) : <p className="empty">No guides yet.</p>}
+      {first && <AdSlot place="blog-list" />}
       <div className="list section">
         {rest.map((p) => <Link key={p.id} href={`/blog/${p.slug}/`} className="row lift"><span className="iconwell"><Icon name="book" /></span><span className="grow">{p.title}<small>{p.category} · {readMinutes(p.body)} min</small></span><Icon name="right" /></Link>)}
       </div>
