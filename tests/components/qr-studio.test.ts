@@ -38,3 +38,24 @@ test('history entries: only known kinds, text is trimmed, posters keep a clean d
   assert.equal((e.design as { photoBg: boolean }).photoBg, true);
   assert.equal(cleanEntry({ kind: 'qr', target: 'https://a.in/' })!.design, undefined);
 });
+
+import { LAYOUTS, READY } from '../../src/lib/link-hub-core';
+import { PAGE_DESIGNS, cleanLayout } from '../../src/lib/page-blocks';
+
+test('new card designs have their own text boxes and every ready design uses a real layout', () => {
+  assert.ok(LAYOUTS.business.fields.includes('website'));
+  assert.ok(LAYOUTS.business.fields.includes('features'));
+  assert.ok(!LAYOUTS.classic.fields.includes('website'));
+  for (const r of READY) assert.ok(LAYOUTS[r.d.layout!], r.name);
+  const d = cleanDesign({ tagline: 'Learn', website: 'numskillz.in', phone: '+91 1', features: 'A | B | C', layout: 'business' });
+  assert.equal(d.layout, 'business'); assert.equal(d.features, 'A | B | C'); assert.equal(d.website, 'numskillz.in');
+});
+
+test('every ready-made link page design passes the page checks unchanged', () => {
+  for (const x of PAGE_DESIGNS) {
+    const made = x.make(), r = cleanLayout(JSON.parse(JSON.stringify(made)), []);
+    assert.ok('value' in r, x.name); const back = (r as { value: typeof made }).value;
+    assert.equal(back.blocks.length, made.blocks.length, x.name);
+    assert.equal(back.style.bg, made.style.bg, x.name);
+  }
+});

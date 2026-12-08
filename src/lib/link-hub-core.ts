@@ -20,18 +20,27 @@ export type Link = { id: string; kind: string; value: string; label?: string };
  *  page width and height (0.1 = 10 percent), s is the size (1 = as the template drew it). */
 export type Place = { x: number; y: number; s: number };
 /** Parts of a design that can be dragged and resized on the preview. */
-export const PARTS = ['qr', 'headline', 'sub', 'shop', 'cta', 'badge'] as const;
+export const PARTS = ['qr', 'headline', 'sub', 'shop', 'cta', 'badge', 'tagline', 'logo', 'contact', 'features'] as const;
 export type Part = (typeof PARTS)[number];
 export type Design = { template: string; headline: string; sub: string; shop: string; bg: string; accent: string; text: string; style: 'square' | 'dots'; layout: string; font: string; cta: string;
+  /** Extra text for the business designs: a short line under the name, website, phone and up to 3 features split by | */
+  tagline: string; website: string; phone: string; features: string;
   /** Moved or resized parts. Missing = where the template puts it. */
   pos: Partial<Record<Part, Place>>;
   /** Picture framing: x and y shift the picture inside its box (-1 to 1), z zooms in (1 to 4). */
   photo: { x: number; y: number; z: number };
   /** Use the picture as the full background, with a colour shade on top (0 to 0.9) so text stays readable. */
   photoBg: boolean; shade: number };
-export const LAYOUTS: Record<string, { label: string; note: string }> = {
-  classic: { label: 'Classic', note: 'Photo on top, QR below' }, bold: { label: 'Full photo', note: 'Photo fills the page' }, minimal: { label: 'Clean', note: 'Round badge, lots of space' },
-  frame: { label: 'Frame', note: 'Coloured border and button' }, split: { label: 'Side QR', note: 'Left text, QR on the right' },
+/** Text a design can show. Each layout lists the ones it uses, so the form shows only those boxes. */
+export type TextField = 'shop' | 'tagline' | 'headline' | 'sub' | 'cta' | 'website' | 'phone' | 'features';
+const BASIC: TextField[] = ['shop', 'headline', 'sub', 'cta'];
+const RICH: TextField[] = ['shop', 'tagline', 'headline', 'sub', 'cta', 'website', 'phone', 'features'];
+export const LAYOUTS: Record<string, { label: string; note: string; fields: TextField[] }> = {
+  business: { label: 'Business card', note: 'Logo, contact row and feature band', fields: RICH },
+  wave: { label: 'Wave', note: 'Colour waves, logo and contact', fields: ['shop', 'tagline', 'headline', 'sub', 'cta', 'website', 'phone'] },
+  classic: { label: 'Classic', note: 'Photo on top, QR below', fields: BASIC }, bold: { label: 'Full photo', note: 'Photo fills the page', fields: BASIC },
+  minimal: { label: 'Clean', note: 'Round badge, lots of space', fields: BASIC },
+  frame: { label: 'Frame', note: 'Coloured border and button', fields: BASIC }, split: { label: 'Side QR', note: 'Left text, QR on the right', fields: BASIC },
 };
 export const FONTS: Record<string, string> = { sans: 'Modern', serif: 'Classic', rounded: 'Friendly', mono: 'Techy' };
 export const TEMPLATES: Record<string, { label: string; w: number; h: number; mm: string }> = {
@@ -44,10 +53,23 @@ export const TEMPLATES: Record<string, { label: string; w: number; h: number; mm
   insta: { label: 'Instagram post', w: 1080, h: 1080, mm: '1080 x 1080 px' }, story: { label: 'Status / Story', w: 1080, h: 1920, mm: '1080 x 1920 px' },
   fbpost: { label: 'Facebook / link post', w: 1200, h: 630, mm: '1200 x 630 px' },
 };
+/** Ready designs: a layout with colours and font. Picking one keeps the person's own text. */
+export const READY: { name: string; d: Partial<Design> }[] = [
+  { name: 'Blue business', d: { layout: 'business', bg: '#0B1B4D', accent: '#1D5BF0', text: '#0B1B4D', font: 'sans' } },
+  { name: 'Green business', d: { layout: 'business', bg: '#0F3D2E', accent: '#16A34A', text: '#0F3D2E', font: 'sans' } },
+  { name: 'Royal business', d: { layout: 'business', bg: '#2E1065', accent: '#7C3AED', text: '#2E1065', font: 'serif' } },
+  { name: 'Ocean wave', d: { layout: 'wave', bg: '#0B3C5D', accent: '#38BDF8', text: '#FFFFFF', font: 'sans' } },
+  { name: 'Sunset wave', d: { layout: 'wave', bg: '#7A1230', accent: '#FB923C', text: '#FFFFFF', font: 'rounded' } },
+  { name: 'Night wave', d: { layout: 'wave', bg: '#101840', accent: '#A78BFA', text: '#FFFFFF', font: 'sans' } },
+  { name: 'Shop classic', d: { layout: 'classic', bg: '#0B3C5D', accent: '#F4B942', text: '#FFFFFF', font: 'sans' } },
+  { name: 'Cafe frame', d: { layout: 'frame', bg: '#FFF1DC', accent: '#E4572E', text: '#2B2118', font: 'serif' } },
+  { name: 'Clean mint', d: { layout: 'minimal', bg: '#E5F7EF', accent: '#12805C', text: '#10281F', font: 'rounded' } },
+  { name: 'Paper side', d: { layout: 'split', bg: '#FAFAF7', accent: '#111827', text: '#1F2937', font: 'mono' } },
+];
 /** Sizes made for phones and social apps. Their w and h are pixels, not millimetres. */
 export const SCREEN = new Set(['insta', 'story', 'fbpost']);
 export const DEFAULT_DESIGN: Design = { template: 'tent', headline: 'Scan to contact us', sub: 'Chat on WhatsApp, call or follow us', shop: '', bg: '#0B3C5D', accent: '#F4B942', text: '#FFFFFF', style: 'square', layout: 'classic', font: 'sans', cta: 'Scan with your phone camera',
-  pos: {}, photo: { x: 0, y: 0, z: 1 }, photoBg: false, shade: 0.45 };
+  pos: {}, photo: { x: 0, y: 0, z: 1 }, photoBg: false, shade: 0.45, tagline: '', website: '', phone: '', features: '' };
 const num = (v: unknown, min: number, max: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 1000) / 1000)) : d);
 /** Keeps only known parts with sane numbers, so a saved design can never break the drawing. */
 export function cleanPos(i: unknown): Design['pos'] {
@@ -67,7 +89,8 @@ export function cleanDesign(i: unknown): Design {
     bg: hex(o.bg, d.bg), accent: hex(o.accent, d.accent), text: hex(o.text, d.text), style: o.style === 'dots' ? 'dots' : 'square',
     layout: typeof o.layout === 'string' && LAYOUTS[o.layout] ? o.layout : d.layout, font: typeof o.font === 'string' && FONTS[o.font] ? o.font : d.font, cta: t(o.cta, 40, d.cta),
     pos: cleanPos(o.pos), photo: (() => { const p = (o.photo && typeof o.photo === 'object' ? o.photo : {}) as Record<string, unknown>; return { x: num(p.x, -1, 1, 0), y: num(p.y, -1, 1, 0), z: num(p.z, 1, 4, 1) }; })(),
-    photoBg: o.photoBg === true, shade: num(o.shade, 0, 0.9, d.shade) };
+    photoBg: o.photoBg === true, shade: num(o.shade, 0, 0.9, d.shade),
+    tagline: t(o.tagline, 50, ''), website: t(o.website, 60, ''), phone: t(o.phone, 30, ''), features: t(o.features, 120, '') };
 }
 export type Profile = { slug: string; name: string; title: string; bio: string; theme: string; links: Link[]; views: number; qr_mode: string; design: Design; layout: Layout };
 

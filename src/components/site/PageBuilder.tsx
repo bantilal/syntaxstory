@@ -6,7 +6,7 @@ import { Tabs } from '@/tools/shared/fields';
 import { decodeImage } from '@/tools/shared/image';
 import PageRender from './PageRender';
 import { KINDS, type Link } from '@/lib/link-hub-core';
-import { BLOCK_LABELS, LIMITS, PRESETS, makeBlock, newId, type Block, type BlockType, type Layout, type Style } from '@/lib/page-blocks';
+import { BLOCK_LABELS, LIMITS, PAGE_DESIGNS, PRESETS, makeBlock, newId, type Block, type BlockType, type Layout, type Style } from '@/lib/page-blocks';
 
 type Profile = { slug: string; name: string; title: string; bio: string };
 const ICONS: Record<BlockType, string> = { profile: 'users', heading: 'text', text: 'file', image: 'image', links: 'link', link: 'link2', button: 'share', actions: 'download', qr: 'qr', divider: 'menu', space: 'sliders', columns: 'layers' };
@@ -58,6 +58,15 @@ async function shrink(file: File, max = 900): Promise<string> {
 export default function PageBuilder({ profile, links, layout, onChange, url }: { profile: Profile; links: Link[]; layout: Layout; onChange: (l: Layout) => void; url: string }) {
   const [open, setOpen] = useState<string | null>(null), [drag, setDrag] = useState<string | null>(null), [over, setOver] = useState(''), [error, setError] = useState('');
   const shown = links.filter((l) => l.value.trim());
+  const [ask, setAsk] = useState<string | null>(null);
+  /** Applies a ready-made design. The photo or logo already chosen is kept. */
+  function applyDesign(key: string) {
+    const design = PAGE_DESIGNS.find((x) => x.key === key); if (!design) return;
+    const old = layout.blocks.find((b) => b.type === 'profile'), next = design.make();
+    const avatar = old?.type === 'profile' ? old.avatar : '';
+    onChange({ ...next, blocks: next.blocks.map((b) => (b.type === 'profile' && avatar ? { ...b, avatar } : b)) });
+    setAsk(null); setOpen(null);
+  }
 
   const add = (key: Key, type: BlockType) => { const b = makeBlock(type); onChange(setList(layout, key, [...getList(layout, key), b])); setOpen(b.id); };
   const del = (id: string) => { const at = locate(layout, id); if (at) onChange(setList(layout, at.key, getList(layout, at.key).filter((b) => b.id !== id))); };
@@ -155,6 +164,26 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
   return (
     <div className="pb">
       <div className="pb-main">
+        <div className="pb-designs">
+          <h3 style={{ margin: 0 }}>Page design</h3>
+          <p className="small muted">Start from a ready design, then change anything below. Your name, photo and links stay.</p>
+          <div className="pb-design-grid">
+            {PAGE_DESIGNS.map((x) => (
+              // Old: the whole card was a <button>, but the preview has its own buttons (nested buttons break hydration).
+              <div key={x.key} className={`pb-design${ask === x.key ? ' is-on' : ''}`}>
+                <div className="pb-mini" aria-hidden="true" inert><div className="pb-mini-in"><PageRender profile={{ ...profile, links: shown }} layout={x.make()} url={url} preview /></div></div>
+                <button type="button" className="pb-design-pick" aria-pressed={ask === x.key} onClick={() => setAsk(x.key)}><b>{x.name}</b></button>
+                <span className="small muted">{x.note}</span>
+              </div>
+            ))}
+          </div>
+          {ask && (
+            <div className="pb-ask card" role="alertdialog" aria-label="Use this design">
+              <span>Use <b>{PAGE_DESIGNS.find((x) => x.key === ask)?.name}</b>? It replaces the blocks and style below.</span>
+              <span className="actions"><button type="button" className="btn sm primary" onClick={() => applyDesign(ask)}>Use this design</button><button type="button" className="btn sm" onClick={() => setAsk(null)}>Cancel</button></span>
+            </div>
+          )}
+        </div>
         <div className="actions" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Page layout</h3>{addMenu("root")}</div>
         <p className="small muted">Drag blocks by the dots to reorder them, or use the arrows. Put blocks side by side with a Columns block.</p>
         {error && <p className="error" role="alert">{error}</p>}

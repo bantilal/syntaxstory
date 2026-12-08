@@ -420,3 +420,24 @@ html:has(.hubpage) { background:var(--page); } /* link pages have no dark footer
 .qrh-main a, .qrh-main span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .btn.icon { padding:8px; min-width:36px; justify-content:center; }
 @media (max-width:700px) { .size-grid { grid-template-columns:1fr 1fr; } .sel-handle { width:28px; height:28px; right:-14px; bottom:-14px; } }
+.feat3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+@media (max-width:520px) { .feat3 { grid-template-columns:1fr; } }
+
+/* ---------- Link page builder: ready-made designs gallery ---------- */
+.pb-designs { display:grid; gap:8px; margin-bottom:22px; }
+.pb-designs p { margin:0; }
+.pb-design-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:10px; }
+.pb-design { display:grid; gap:2px; justify-items:center; text-align:center; padding:8px 8px 10px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--text); font:inherit; cursor:pointer; box-shadow:var(--ex-1); }
+.pb-design { position:relative; }
+.pb-design.is-on { border-color:var(--accent); box-shadow:var(--press); }
+.pb-design:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
+.pb-design-pick { border:0; background:none; padding:0; color:inherit; font:inherit; cursor:pointer; }
+.pb-design-pick::after { content:""; position:absolute; inset:0; border-radius:14px; }
+.pb-design-pick:focus-visible { outline:none; }
+.pb-design b { font-size:13px; margin-top:6px; }
+.pb-design .small { font-size:11px; line-height:14px; }
+.pb-mini { position:relative; width:104px; height:170px; overflow:hidden; border-radius:12px; border:3px solid #1e1b4b; background:#fff; pointer-events:none; }
+.pb-mini-in { position:absolute; top:0; left:0; width:340px; transform:scale(.287); transform-origin:top left; }
+.pb-ask { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 14px; }
+.pb-mini-in { --hub:#0B6E8A; }
+.pb-mini-in .pv { min-height:592px; padding:20px 14px; }

@@ -63,6 +63,44 @@ export function makeBlock(type: BlockType): Block {
 }
 export const defaultLayout = (): Layout => ({ style: { ...DEFAULT_STYLE }, blocks: [makeBlock('profile'), makeBlock('links'), makeBlock('actions')] });
 
+/* ---------- Ready-made page designs ----------
+   Each design is a full page: a style and a set of blocks. Picking one replaces the layout but keeps
+   the person's name, photo-free text and links (links come from "Your links", not from the blocks). */
+const B = makeBlock;
+const heading = (text: string, size: 's' | 'm' | 'l' = 'm', align: Align = 'center'): Block => ({ ...B('heading'), text, size, align } as Block);
+const para = (text: string, align: Align = 'center'): Block => ({ ...B('text'), text, align } as Block);
+const linksAs = (style: 'list' | 'buttons' | 'icons'): Block => ({ ...B('links'), style } as Block);
+const profile = (align: Align = 'center'): Block => ({ ...B('profile'), align } as Block);
+const cols = (items: Block[][]): Block => ({ ...B('columns'), cols: items.length as 2 | 3, items } as Block);
+const withBg = (b: Block, bg: string, pad: Pad = 'm'): Block => ({ ...b, bg, pad });
+export const PAGE_DESIGNS: { key: string; name: string; note: string; make: () => Layout }[] = [
+  { key: 'simple', name: 'Simple', note: 'Name, links, share', make: () => defaultLayout() },
+  { key: 'business', name: 'Business card', note: 'Logo, heading, buttons, QR', make: () => ({
+    style: { bg: '#EEF4FF', text: '#0B1B4D', accent: '#1D5BF0', card: '#FFFFFF', font: 'sans', radius: 'soft', button: 'solid' },
+    blocks: [profile('left'), heading('Scan to visit our platform', 'l', 'left'), para('Chat on WhatsApp, call or visit our website.', 'left'), linksAs('buttons'),
+      cols([[{ ...B('qr') }], [para('Online courses · Skill development · Better career', 'left')]]), B('actions')] }) },
+  { key: 'shop', name: 'Shop and menu', note: 'Banner picture, offer, buttons', make: () => ({
+    style: { bg: '#FFF1DC', text: '#2B2118', accent: '#E4572E', card: '#FFFFFF', font: 'serif', radius: 'round', button: 'solid' },
+    blocks: [{ ...B('image'), shape: 'wide' } as Block, profile(), heading('Fresh every day', 'l'), para('Order on WhatsApp or visit us. Open 9 am to 10 pm.'),
+      linksAs('buttons'), B('actions')] }) },
+  { key: 'creator', name: 'Creator', note: 'Dark, round photo, icons', make: () => ({
+    style: { bg: '#0F172A', text: '#F1F5F9', accent: '#38BDF8', card: '#1E293B', font: 'rounded', radius: 'round', button: 'soft' },
+    blocks: [profile(), para('Videos, tips and new posts every week.'), linksAs('icons'), linksAs('buttons'), B('divider'), B('qr')] }) },
+  { key: 'pro', name: 'Professional', note: 'Ocean colours, two columns', make: () => ({
+    style: { bg: '#0B3C5D', text: '#FFFFFF', accent: '#F4B942', card: '#12547F', font: 'sans', radius: 'soft', button: 'outline' },
+    blocks: [profile(), heading('Let us work together', 'm'), linksAs('buttons'), cols([[para('Call or WhatsApp any time between 10 am and 7 pm.', 'left')], [{ ...B('qr') }]]), B('actions')] }) },
+  { key: 'event', name: 'Event', note: 'Big title, date, buttons', make: () => ({
+    style: { bg: '#F8ECF7', text: '#3B1241', accent: '#A21CAF', card: '#FFFFFF', font: 'sans', radius: 'round', button: 'solid' },
+    blocks: [withBg(heading('Grand Opening', 'l'), '#FFFFFF', 'l'), para('Saturday, 10 am onwards. Free entry, gifts for the first 50 visitors.'),
+      linksAs('buttons'), B('qr'), B('actions')] }) },
+  { key: 'minimal', name: 'Minimal', note: 'White, sharp, typewriter', make: () => ({
+    style: { bg: '#FAFAF7', text: '#1F2937', accent: '#111827', card: '#FFFFFF', font: 'mono', radius: 'sharp', button: 'outline' },
+    blocks: [profile('left'), B('divider'), linksAs('list'), { ...B('space'), size: 's' } as Block, B('actions')] }) },
+  { key: 'nature', name: 'Fresh green', note: 'Soft green, friendly', make: () => ({
+    style: { bg: '#E8F5EC', text: '#14352A', accent: '#15803D', card: '#FFFFFF', font: 'rounded', radius: 'round', button: 'soft' },
+    blocks: [profile(), heading('Hello, glad you are here', 's'), linksAs('buttons'), para('Thank you for visiting!'), B('actions')] }) },
+];
+
 const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : '');
 const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 const txt = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\r/g, '').trim().slice(0, max) : '');
