@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import GenerateAd from '@/components/site/GenerateAd';
 import Icon from '@/components/ui/Icon';
-import QrDesigner from './QrDesigner';
+// Old: import QrDesigner from './QrDesigner'; // replaced by the studio with drag, resize and more sizes
+import QrStudio from './QrStudio';
 import { withScheme } from '../qr/payload';
 
 const STEPS = ['Checking your link', 'Building the QR pattern', 'Adding error correction so it scans easily', 'Setting up your print layouts'];
@@ -52,7 +53,7 @@ export default function QrDesignTool() {
           <GenerateAd />
         </div>
       )}
-      {made && !working && <div style={{ marginTop: 16 }}><QrDesigner url={made} /></div>}
+      {made && !working && <div style={{ marginTop: 16 }}><QrStudio url={made} /></div>}
       {!made && !working && <p className="muted" style={{ marginTop: 12 }}>Paste your link and press <b>Generate QR code</b>. Want scans counted, or the QR to open WhatsApp directly? <Link href="/account/">Make a free account</Link>.</p>}
     </section>
   );

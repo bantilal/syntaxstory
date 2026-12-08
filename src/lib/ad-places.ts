@@ -15,10 +15,12 @@ export const PLACES: Record<string, [string, string]> = {
   'guide-bottom': ['Blog post: after the article', 'guide'],
   'blog-list': ['Guides list page: after the featured guide', 'guide'],
   'search-results': ['Search and all tools page: below the results', 'all'],
+  'linkpage-bottom': ['Link pages (/u/name/): short banner at the bottom', 'linkpage'],
+  'account-bottom': ['Account page: below the link pages and stats', 'account'],
   footer: ['Every page: above the footer', 'all'],
   generate: ['Shown while Generate is working (QR tools)', 'generate'],
 };
-export const PAGE_GROUPS: Record<string, string> = { home: 'Home page', tool: 'Tool pages', hub: 'Category pages', guide: 'Blog posts', all: 'All pages', generate: 'Generate button' };
+export const PAGE_GROUPS: Record<string, string> = { home: 'Home page', tool: 'Tool pages', hub: 'Category pages', guide: 'Blog posts', all: 'All pages', generate: 'Generate button', linkpage: 'Link pages', account: 'Account page' };
 export const FORMATS: Record<string, string> = { display: 'Display banner (fixed size)', 'in-article': 'In-article (fits the text)', multiplex: 'Multiplex (grid of recommendations)', 'in-feed': 'In-feed (needs a layout key)' };
 export const DEVICES: Record<string, string> = { all: 'Mobile and desktop', mobile: 'Mobile only', desktop: 'Desktop only' };
 export const isSize = (s: string) => /^\d{2,4}x\d{2,4}$/.test(s);

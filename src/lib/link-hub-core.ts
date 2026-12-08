@@ -16,7 +16,19 @@ export const MAX_LINKS = 30;
 export const THEMES = ['blue', 'violet', 'teal', 'sunset'] as const;
 export const RESERVED = new Set(['account', 'q', 'admin', 'api', 'u', 'new', 'edit', 'login', 'blog', 'about', 'contact', 'search', 'support', 'help', 'www', 'quicktoolbox', 'qr-code', 'image', 'pdf', 'finance', 'text', 'student']);
 export type Link = { id: string; kind: string; value: string; label?: string };
-export type Design = { template: string; headline: string; sub: string; shop: string; bg: string; accent: string; text: string; style: 'square' | 'dots'; layout: string; font: string; cta: string };
+/** Where the person moved or resized one part of the design. x and y are shifts as a share of the
+ *  page width and height (0.1 = 10 percent), s is the size (1 = as the template drew it). */
+export type Place = { x: number; y: number; s: number };
+/** Parts of a design that can be dragged and resized on the preview. */
+export const PARTS = ['qr', 'headline', 'sub', 'shop', 'cta', 'badge'] as const;
+export type Part = (typeof PARTS)[number];
+export type Design = { template: string; headline: string; sub: string; shop: string; bg: string; accent: string; text: string; style: 'square' | 'dots'; layout: string; font: string; cta: string;
+  /** Moved or resized parts. Missing = where the template puts it. */
+  pos: Partial<Record<Part, Place>>;
+  /** Picture framing: x and y shift the picture inside its box (-1 to 1), z zooms in (1 to 4). */
+  photo: { x: number; y: number; z: number };
+  /** Use the picture as the full background, with a colour shade on top (0 to 0.9) so text stays readable. */
+  photoBg: boolean; shade: number };
 export const LAYOUTS: Record<string, { label: string; note: string }> = {
   classic: { label: 'Classic', note: 'Photo on top, QR below' }, bold: { label: 'Full photo', note: 'Photo fills the page' }, minimal: { label: 'Clean', note: 'Round badge, lots of space' },
   frame: { label: 'Frame', note: 'Coloured border and button' }, split: { label: 'Side QR', note: 'Left text, QR on the right' },
@@ -26,14 +38,36 @@ export const TEMPLATES: Record<string, { label: string; w: number; h: number; mm
   sticker: { label: 'Sticker', w: 50, h: 50, mm: '5 x 5 cm' }, card: { label: 'Visiting card', w: 90, h: 55, mm: '9 x 5.5 cm' },
   tent: { label: 'Table stand', w: 100, h: 150, mm: '10 x 15 cm' }, a5: { label: 'A5 flyer', w: 148, h: 210, mm: 'A5' },
   a4: { label: 'A4 poster', w: 210, h: 297, mm: 'A4' }, banner: { label: 'Wide banner', w: 600, h: 200, mm: '60 x 20 cm' },
+  a6: { label: 'A6 card', w: 105, h: 148, mm: 'A6' }, a3: { label: 'A3 poster', w: 297, h: 420, mm: 'A3' }, square: { label: 'Square sign', w: 200, h: 200, mm: '20 x 20 cm' },
+  standee: { label: 'Roll-up standee', w: 800, h: 2000, mm: '80 x 200 cm' },
+  // Screen sizes: w and h are pixels, see SCREEN below.
+  insta: { label: 'Instagram post', w: 1080, h: 1080, mm: '1080 x 1080 px' }, story: { label: 'Status / Story', w: 1080, h: 1920, mm: '1080 x 1920 px' },
+  fbpost: { label: 'Facebook / link post', w: 1200, h: 630, mm: '1200 x 630 px' },
 };
-export const DEFAULT_DESIGN: Design = { template: 'tent', headline: 'Scan to contact us', sub: 'Chat on WhatsApp, call or follow us', shop: '', bg: '#0B3C5D', accent: '#F4B942', text: '#FFFFFF', style: 'square', layout: 'classic', font: 'sans', cta: 'Scan with your phone camera' };
+/** Sizes made for phones and social apps. Their w and h are pixels, not millimetres. */
+export const SCREEN = new Set(['insta', 'story', 'fbpost']);
+export const DEFAULT_DESIGN: Design = { template: 'tent', headline: 'Scan to contact us', sub: 'Chat on WhatsApp, call or follow us', shop: '', bg: '#0B3C5D', accent: '#F4B942', text: '#FFFFFF', style: 'square', layout: 'classic', font: 'sans', cta: 'Scan with your phone camera',
+  pos: {}, photo: { x: 0, y: 0, z: 1 }, photoBg: false, shade: 0.45 };
+const num = (v: unknown, min: number, max: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 1000) / 1000)) : d);
+/** Keeps only known parts with sane numbers, so a saved design can never break the drawing. */
+export function cleanPos(i: unknown): Design['pos'] {
+  const o = (i && typeof i === 'object' ? i : {}) as Record<string, unknown>, out: Design['pos'] = {};
+  for (const k of PARTS) {
+    const p = o[k] as Record<string, unknown> | undefined;
+    if (!p || typeof p !== 'object') continue;
+    // The QR never goes below 60 percent of its size, so it always scans.
+    out[k] = { x: num(p.x, -0.9, 0.9, 0), y: num(p.y, -0.9, 0.9, 0), s: num(p.s, k === 'qr' ? 0.6 : 0.3, 3, 1) };
+  }
+  return out;
+}
 const hex = (v: unknown, d: string) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
 export function cleanDesign(i: unknown): Design {
   const o = (i && typeof i === 'object' ? i : {}) as Record<string, unknown>, d = DEFAULT_DESIGN, t = (v: unknown, max: number, f: string) => (typeof v === 'string' ? v.trim().slice(0, max) : f);
   return { template: typeof o.template === 'string' && TEMPLATES[o.template] ? o.template : d.template, headline: t(o.headline, 60, d.headline), sub: t(o.sub, 90, d.sub), shop: t(o.shop, 50, d.shop),
     bg: hex(o.bg, d.bg), accent: hex(o.accent, d.accent), text: hex(o.text, d.text), style: o.style === 'dots' ? 'dots' : 'square',
-    layout: typeof o.layout === 'string' && LAYOUTS[o.layout] ? o.layout : d.layout, font: typeof o.font === 'string' && FONTS[o.font] ? o.font : d.font, cta: t(o.cta, 40, d.cta) };
+    layout: typeof o.layout === 'string' && LAYOUTS[o.layout] ? o.layout : d.layout, font: typeof o.font === 'string' && FONTS[o.font] ? o.font : d.font, cta: t(o.cta, 40, d.cta),
+    pos: cleanPos(o.pos), photo: (() => { const p = (o.photo && typeof o.photo === 'object' ? o.photo : {}) as Record<string, unknown>; return { x: num(p.x, -1, 1, 0), y: num(p.y, -1, 1, 0), z: num(p.z, 1, 4, 1) }; })(),
+    photoBg: o.photoBg === true, shade: num(o.shade, 0, 0.9, d.shade) };
 }
 export type Profile = { slug: string; name: string; title: string; bio: string; theme: string; links: Link[]; views: number; qr_mode: string; design: Design; layout: Layout };
 
