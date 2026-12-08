@@ -102,7 +102,7 @@ function PageCard({ p, origin, onEdit, onDesign }: { p: Page; origin: string; on
 }
 
 /* ---------- create or edit a page ---------- */
-function Editor({ page, onBack, onSaved, onDesign }: { page: Page | null; onBack: () => void; onSaved: (slug: string) => void; onDesign: (slug: string, d: Design) => void }) {
+function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null; origin: string; onBack: () => void; onSaved: (slug: string) => void; onDesign: (slug: string, d: Design) => void }) {
   const [f, setF] = useState({ slug: page?.slug ?? '', name: page?.name ?? '', title: page?.title ?? '', bio: page?.bio ?? '', theme: page?.theme ?? 'blue', qr_mode: page?.qr_mode ?? 'page' });
   const [rows, setRows] = useState<Row[]>(page ? page.links.map((l) => ({ id: l.id, kind: l.kind, value: l.value })) : [{ id: 'l0', kind: 'whatsapp', value: '' }, { id: 'l1', kind: 'phone', value: '' }, { id: 'l2', kind: 'instagram', value: '' }]);
   const [layout, setLayout] = useState<Layout>(page?.layout ?? defaultLayout());
@@ -152,7 +152,7 @@ function Editor({ page, onBack, onSaved, onDesign }: { page: Page | null; onBack
         </select>
         <span className="small muted">Straight to WhatsApp or a call means one less tap. Every scan is still counted.</span></div>
       <div className="label" style={{ margin: '16px 0 4px' }}>PAGE DESIGN</div>
-      <PageBuilder profile={{ slug: f.slug || 'yourname', name: f.name || 'Your name', title: f.title, bio: f.bio }} links={rows.map((r) => ({ id: r.id, kind: r.kind, value: r.value }))} layout={layout} onChange={setLayout} url={`${typeof window === 'undefined' ? '' : window.location.origin}/u/${f.slug || 'yourname'}/`} />
+      <PageBuilder profile={{ slug: f.slug || 'yourname', name: f.name || 'Your name', title: f.title, bio: f.bio }} links={rows.map((r) => ({ id: r.id, kind: r.kind, value: r.value }))} layout={layout} onChange={setLayout} url={`${origin}/u/${f.slug || 'yourname'}/`} />
       <div className="field" style={{ marginTop: 16 }}><span className="label">Main colour (used when you do not pick colours in the style box)</span><div className="chips">{THEMES.map((t) => <button key={t} className="chip" aria-pressed={f.theme === t} onClick={() => set('theme', t)}><span className="dot" style={{ background: THEME_DOT[t], marginRight: 6 }} />{t}</button>)}</div></div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
@@ -190,11 +190,14 @@ function ChangePassword() {
 }
 
 /* ---------- the whole account area ---------- */
-export default function AccountApp() {
+// siteUrl comes from the server (SITE_URL), so links and QR codes always use the real domain,
+// even when this page was opened from a preview or www address.
+export default function AccountApp({ siteUrl = '' }: { siteUrl?: string }) {
   const [member, setMember] = useState<Member | null | undefined>(undefined), [pages, setPages] = useState<Page[]>([]), [max, setMax] = useState(5);
   const [view, setView] = useState<{ kind: 'list' } | { kind: 'edit'; slug: string | null } | { kind: 'design'; slug: string }>({ kind: 'list' });
   const [origin, setOrigin] = useState(''), [error, setError] = useState('');
-  useEffect(() => setOrigin(window.location.origin), []);
+  // Old: useEffect(() => setOrigin(window.location.origin), []); // QR got the wrong domain on preview/www addresses
+  useEffect(() => setOrigin(siteUrl || window.location.origin), [siteUrl]);
   const load = useCallback(async () => {
     try { const j = await api('/api/member/pages/', 'GET'); setMember(j.member); setPages(j.pages); setMax(j.max); }
     catch { setMember(null); }
@@ -225,14 +228,14 @@ export default function AccountApp() {
           <ChangePassword />
         </>
       )}
-      {view.kind === 'edit' && <Editor key={view.slug ?? 'new'} page={cur} onBack={() => { setView({ kind: 'list' }); load(); }} onSaved={async (slug) => { await load(); setView({ kind: 'design', slug }); }} onDesign={(slug) => setView({ kind: 'design', slug })} />}
+      {view.kind === 'edit' && <Editor key={view.slug ?? 'new'} page={cur} origin={origin} onBack={() => { setView({ kind: 'list' }); load(); }} onSaved={async (slug) => { await load(); setView({ kind: 'design', slug }); }} onDesign={(slug) => setView({ kind: 'design', slug })} />}
       {view.kind === 'design' && cur && (
         <section className="card lg section">
           <div className="actions" style={{ justifyContent: 'space-between' }}>
             <div><h2 style={{ margin: 0 }}>QR template studio for {cur.name}</h2><p className="muted small" style={{ margin: 0 }}>The QR opens <b>{origin.replace(/^https?:\/\//, '')}/q/{cur.slug}/</b>, counts the scan, and sends people to your page or straight to {cur.qr_mode === 'page' ? 'your page' : 'your chosen link'}.</p></div>
             <button className="btn" onClick={() => { setView({ kind: 'list' }); load(); }}><Icon name="left" size={16} /> Done</button>
           </div>
-          <div style={{ marginTop: 16 }}><QrStudio url={`${origin}/q/${cur.slug}/`} initial={cur.design} onChange={(d) => saveDesign(cur.slug, d)} /></div>
+          <div style={{ marginTop: 16 }}><QrStudio url={`${origin}/q/${cur.slug}/`} initial={cur.design} onChange={(d) => saveDesign(cur.slug, d)} title={`${cur.name} (link page)`} /></div>
         </section>
       )}
     </>

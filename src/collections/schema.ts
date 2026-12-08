@@ -97,6 +97,20 @@ insert into ad_slots (code,name,size,mobile_size,page_type,is_enabled,placement,
   ('FT','Footer banner (all pages)','728x90','320x50','all',true,'footer','display'),
   ('GN','Generate button ad','336x280','300x250','generate',true,'generate','display')
   on conflict (code) do nothing;
+-- QR history: one row per QR code or poster a signed-in member made. Pictures are never stored,
+-- only the details (what the QR opens, size, template, design settings). Members can delete rows.
+create table if not exists qr_history (
+  id bigserial primary key, member_id int not null references members(id) on delete cascade,
+  kind text not null default 'qr', title text not null default '', target text not null default '',
+  qr_type text not null default '', template text not null default '', layout text not null default '',
+  format text not null default '', design jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+create index if not exists qr_history_member on qr_history (member_id, created_at desc);
+-- Design v2 spots: link pages, account page and tool sidebar. They show once a slot ID is added.
+insert into ad_slots (code,name,size,mobile_size,page_type,is_enabled,placement,format,device) values
+  ('LP','Link page bottom banner','728x90','320x50','linkpage',true,'linkpage-bottom','display','all'),
+  ('AC','Account page banner','728x90','320x100','account',true,'account-bottom','display','all'),
+  ('TS','Tool sidebar','300x250','300x250','tool',true,'tool-sidebar','display','desktop')
+  on conflict (code) do nothing;
 -- Settings the admin manages that hold secrets (email keys, SMTP password). Secrets are encrypted.
 create table if not exists app_config (
   key text primary key, value text not null default '', secret boolean not null default false, updated_at timestamptz not null default now());

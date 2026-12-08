@@ -1,19 +1,26 @@
 'use client';
+// QR template studio. Simple steps (size, template, text, colours, photo) on the left, and a live
+// preview on the right where every part can be dragged and resized with a mouse, a finger or the keyboard.
+// The picture stays on the device; only the design settings and a history entry (details, no picture) are saved.
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { Tabs, download } from '../shared/fields';
 import { decodeImage } from '../shared/image';
-import { cleanDesign, DEFAULT_DESIGN, FONTS, LAYOUTS, TEMPLATES, type Design } from '@/lib/link-hub-core';
-import { drawDesign, pxSize, type Matrix } from './draw';
+import { cleanDesign, DEFAULT_DESIGN, FONTS, LAYOUTS, SCREEN, TEMPLATES, type Design, type Part } from '@/lib/link-hub-core';
+import { drawDesign, pxSize, type Box, type Matrix } from './draw';
+import { saveHistory } from './history';
 
 const PRESETS: [string, Partial<Design>][] = [
   ['Ocean', { bg: '#0B3C5D', accent: '#F4B942', text: '#FFFFFF' }], ['Forest', { bg: '#14452F', accent: '#F2C94C', text: '#FFFFFF' }], ['Berry', { bg: '#5B1E54', accent: '#FFB4A2', text: '#FFFFFF' }],
   ['Slate', { bg: '#1F2937', accent: '#34D399', text: '#F9FAFB' }], ['Ruby', { bg: '#7A1230', accent: '#FFD27D', text: '#FFFFFF' }], ['Midnight', { bg: '#101840', accent: '#7DD3FC', text: '#FFFFFF' }],
   ['Sunrise', { bg: '#FFF1DC', accent: '#E4572E', text: '#2B2118' }], ['Sky', { bg: '#E6F1FF', accent: '#1F6FEB', text: '#12263F' }], ['Mint', { bg: '#E5F7EF', accent: '#12805C', text: '#10281F' }], ['Paper', { bg: '#FAFAF7', accent: '#111827', text: '#1F2937' }],
 ];
+const NAMES: Record<Box['key'], string> = { qr: 'QR code', headline: 'Big heading', sub: 'Small line', shop: 'Shop name', cta: 'Text near the QR', badge: 'Round badge', photo: 'Picture' };
 type Out = 'png' | 'jpg' | 'webp' | 'pdf';
-type Tab = 'template' | 'text' | 'colour' | 'photo';
+type Tab = 'size' | 'template' | 'text' | 'colour' | 'photo';
+type Drag = { key: Box['key']; mode: 'move' | 'resize'; px: number; py: number; start: { x: number; y: number; s: number }; cx: number; cy: number; dist: number; id: number };
 const THUMB = 150;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** One small live preview of a layout, drawn with the person's own text, colours and picture. */
 function Thumb({ layout, d, matrix, img, on, pick }: { layout: string; d: Design; matrix: Matrix | null; img: ImageBitmap | null; on: boolean; pick: () => void }) {
@@ -22,7 +29,7 @@ function Thumb({ layout, d, matrix, img, on, pick }: { layout: string; d: Design
     const c = ref.current; if (!c || !matrix) return;
     const f = pxSize(d.template), k = THUMB / Math.max(f.w, f.h) * Math.min(2, window.devicePixelRatio || 1);
     c.width = Math.max(40, Math.round(f.w * k)); c.height = Math.max(40, Math.round(f.h * k));
-    drawDesign(c.getContext('2d')!, c.width, c.height, { ...d, layout }, matrix, img);
+    drawDesign(c.getContext('2d')!, c.width, c.height, { ...d, layout, pos: {} }, matrix, img);
   }, [layout, d, matrix, img]);
   return (
     <button type="button" className="layout-card" aria-pressed={on} onClick={pick}>
@@ -31,15 +38,21 @@ function Thumb({ layout, d, matrix, img, on, pick }: { layout: string; d: Design
     </button>
   );
 }
+/** A tiny box with the shape of a size, so people see portrait, square or wide at a glance. */
+function Shape({ k }: { k: string }) {
+  const t = TEMPLATES[k], r = t.w / t.h, w = r >= 1 ? 22 : Math.max(8, 22 * r), h = r >= 1 ? Math.max(8, 22 / r) : 22;
+  return <span className="size-shape" aria-hidden="true"><i style={{ width: w, height: h }} /></span>;
+}
 
-/** Template studio: pick a layout, edit text, colours and picture, see the print file live, download it. */
-export default function QrStudio({ url, initial, onChange, demo = false }: { url: string; initial?: Design; onChange?: (d: Design) => void; demo?: boolean }) {
+/** Template studio: pick a size and template, edit text, colours and picture, move things on the preview, download. */
+export default function QrStudio({ url, initial, onChange, demo = false, title = '' }: { url: string; initial?: Design; onChange?: (d: Design) => void; demo?: boolean; title?: string }) {
   const [d, setD] = useState<Design>(() => cleanDesign(initial ?? DEFAULT_DESIGN)), [img, setImg] = useState<ImageBitmap | null>(null), [matrix, setMatrix] = useState<Matrix | null>(null);
-  const [tab, setTab] = useState<Tab>('template'), [out, setOut] = useState<Out>('png'), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const canvas = useRef<HTMLCanvasElement>(null), first = useRef(true);
+  const [tab, setTab] = useState<Tab>('size'), [out, setOut] = useState<Out>('png'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [note, setNote] = useState('');
+  const [boxes, setBoxes] = useState<Box[]>([]), [sel, setSel] = useState<Box['key'] | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), first = useRef(true), drag = useRef<Drag | null>(null);
   // Raw text is kept while typing, so spaces work. Only the saved copy is cleaned.
   const set = (p: Partial<Design>) => setD((x) => ({ ...x, ...p }));
-  const t = TEMPLATES[d.template];
+  const t = TEMPLATES[d.template], size = pxSize(d.template), moved = Object.keys(d.pos).length > 0 || d.photo.x !== 0 || d.photo.y !== 0 || d.photo.z !== 1;
 
   useEffect(() => { // save quietly after the person stops changing things
     if (first.current) { first.current = false; return; }
@@ -54,49 +67,111 @@ export default function QrStudio({ url, initial, onChange, demo = false }: { url
   }, [url]);
   useEffect(() => {
     const c = canvas.current; if (!c || !matrix) return;
-    const full = pxSize(d.template), k = Math.min(1, 760 / Math.max(full.w, full.h)) * Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.round(full.w * k); c.height = Math.round(full.h * k);
-    drawDesign(c.getContext('2d')!, c.width, c.height, d, matrix, img);
-  }, [d, matrix, img]);
+    const k = Math.min(1, 760 / Math.max(size.w, size.h)) * Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(size.w * k); c.height = Math.round(size.h * k);
+    setBoxes(drawDesign(c.getContext('2d')!, c.width, c.height, d, matrix, img));
+  }, [d, matrix, img, size.w, size.h]);
+  useEffect(() => { if (sel && !boxes.some((b) => b.key === sel)) setSel(null); }, [boxes, sel]);
 
   async function pick([f]: File[]) {
     if (!f) return; setError('');
     try {
-      const b = await decodeImage(f), s = Math.min(1, 1800 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+      const b = await decodeImage(f), s = Math.min(1, 2400 / Math.max(b.width, b.height)), c = document.createElement('canvas');
       c.width = Math.round(b.width * s); c.height = Math.round(b.height * s); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
-      setImg(await createImageBitmap(c));
+      setImg(await createImageBitmap(c)); set({ photo: { x: 0, y: 0, z: 1 } });
     } catch (e) { setError((e as Error).message); }
   }
   async function save() {
-    if (!matrix || demo) return; setBusy(true); setError('');
+    if (!matrix || demo) return; setBusy(true); setError(''); setNote('');
     try {
-      const { w, h } = pxSize(d.template), c = document.createElement('canvas'); c.width = w; c.height = h;
+      const { w, h } = size, c = document.createElement('canvas'); c.width = w; c.height = h;
       drawDesign(c.getContext('2d')!, w, h, d, matrix, img);
       const name = `qr-${d.layout}-${d.template}`, blob = (type: string) => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('This size is too large for your device. Choose a smaller size.'))), type, 0.95));
       if (out === 'pdf') {
-        const { PDFDocument } = await import('pdf-lib'), pdf = await PDFDocument.create(), pt = 72 / 25.4;
+        const { PDFDocument } = await import('pdf-lib'), pdf = await PDFDocument.create(), pt = SCREEN.has(d.template) ? 0.75 : 72 / 25.4;
         const page = pdf.addPage([t.w * pt, t.h * pt]), png = await pdf.embedPng(new Uint8Array(await (await blob('image/png')).arrayBuffer()));
         page.drawImage(png, { x: 0, y: 0, width: t.w * pt, height: t.h * pt });
         download(new Blob([(await pdf.save()) as BlobPart], { type: 'application/pdf' }), `${name}.pdf`);
       } else download(await blob(out === 'png' ? 'image/png' : out === 'jpg' ? 'image/jpeg' : 'image/webp'), `${name}.${out}`);
+      // History keeps the details only. The picture is never sent anywhere.
+      const where = await saveHistory({ kind: 'poster', title: title || d.headline || d.shop || 'QR poster', target: url, qr_type: 'url', template: d.template, layout: d.layout, format: out, design: cleanDesign(d) });
+      setNote(where === 'account' ? 'Downloaded and added to your QR history.' : 'Downloaded. Added to the QR history in this browser.');
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
   }
+
+  /* ---------- moving and resizing on the preview ---------- */
+  const current = (key: Box['key']) => (key === 'photo' ? { x: d.photo.x, y: d.photo.y, s: d.photo.z } : d.pos[key as Part] ?? { x: 0, y: 0, s: 1 });
+  function apply(key: Box['key'], v: { x: number; y: number; s: number }) {
+    if (key === 'photo') set({ photo: { x: clamp(v.x, -1, 1), y: clamp(v.y, -1, 1), z: clamp(v.s, 1, 4) } });
+    else setD((x) => ({ ...x, pos: { ...x.pos, [key]: { x: clamp(v.x, -0.9, 0.9), y: clamp(v.y, -0.9, 0.9), s: clamp(v.s, key === 'qr' ? 0.6 : 0.3, 3) } } }));
+  }
+  function reset(key: Box['key'] | 'all') {
+    if (key === 'all') { set({ pos: {}, photo: { x: 0, y: 0, z: 1 } }); setSel(null); return; }
+    if (key === 'photo') set({ photo: { x: 0, y: 0, z: 1 } });
+    else setD((x) => { const pos = { ...x.pos }; delete pos[key as Part]; return { ...x, pos }; });
+  }
+  /** Pointer position as a share of the canvas (0 to 1). */
+  function at(e: React.PointerEvent) {
+    const r = stage.current!.getBoundingClientRect();
+    return { px: (e.clientX - r.left) / r.width, py: (e.clientY - r.top) / r.height };
+  }
+  function down(e: React.PointerEvent, mode: 'move' | 'resize' = 'move') {
+    const c = canvas.current; if (!c) return;
+    const { px, py } = at(e), x = px * c.width, y = py * c.height;
+    const hit = mode === 'resize' && sel ? boxes.find((b) => b.key === sel) : [...boxes].reverse().find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    if (!hit) { setSel(null); return; }
+    e.preventDefault(); e.stopPropagation();
+    setSel(hit.key);
+    const cx = (hit.x + hit.w / 2) / c.width, cy = (hit.y + hit.h / 2) / c.height;
+    drag.current = { key: hit.key, mode, px, py, start: current(hit.key), cx, cy, dist: Math.max(0.01, Math.hypot(px - cx, py - cy)), id: e.pointerId };
+    stage.current!.setPointerCapture(e.pointerId);
+  }
+  function move(e: React.PointerEvent) {
+    const g = drag.current; if (!g || g.id !== e.pointerId) return;
+    const { px, py } = at(e), s = g.start;
+    if (g.mode === 'resize') { apply(g.key, { ...s, s: s.s * (Math.hypot(px - g.cx, py - g.cy) / g.dist) }); return; }
+    // The picture pans inside its box; everything else moves on the page.
+    if (g.key === 'photo') apply('photo', { ...s, x: s.x + (px - g.px) * 3, y: s.y + (py - g.py) * 3 });
+    else apply(g.key, { ...s, x: s.x + (px - g.px), y: s.y + (py - g.py) });
+  }
+  function up(e: React.PointerEvent) { if (drag.current?.id === e.pointerId) drag.current = null; }
+  function keys(e: React.KeyboardEvent) {
+    if (!sel) return;
+    const v = current(sel), step = e.shiftKey ? 0.02 : 0.005, k = sel === 'photo' ? 3 : 1;
+    const map: Record<string, () => void> = {
+      ArrowLeft: () => apply(sel, { ...v, x: v.x - step * k }), ArrowRight: () => apply(sel, { ...v, x: v.x + step * k }),
+      ArrowUp: () => apply(sel, { ...v, y: v.y - step * k }), ArrowDown: () => apply(sel, { ...v, y: v.y + step * k }),
+      '+': () => apply(sel, { ...v, s: v.s * 1.05 }), '=': () => apply(sel, { ...v, s: v.s * 1.05 }), '-': () => apply(sel, { ...v, s: v.s / 1.05 }),
+      Escape: () => setSel(null), Delete: () => reset(sel), Backspace: () => reset(sel),
+    };
+    if (map[e.key]) { e.preventDefault(); map[e.key](); }
+  }
+  const pct = (b: Box) => { const c = canvas.current; return c ? { left: `${(b.x / c.width) * 100}%`, top: `${(b.y / c.height) * 100}%`, width: `${(b.w / c.width) * 100}%`, height: `${(b.h / c.height) * 100}%` } : {}; };
+  const selBox = sel ? boxes.find((b) => b.key === sel) : undefined, selVal = sel ? current(sel) : null;
+
   const text = (id: string, label: string, key: 'headline' | 'sub' | 'shop' | 'cta', max: number, hint?: string) => (
     <div className="field"><label htmlFor={id}>{label}</label><input id={id} className="input" maxLength={max} value={d[key]} onChange={(e) => set({ [key]: e.target.value })} />{hint && <span className="small muted">{hint}</span>}</div>
   );
+  const sizes = (screen: boolean) => Object.entries(TEMPLATES).filter(([k]) => SCREEN.has(k) === screen).map(([k, v]) => (
+    <button type="button" key={k} className="size-card" aria-pressed={d.template === k} onClick={() => set({ template: k, pos: {} })}><Shape k={k} /><b>{v.label}</b><span className="small muted">{v.mm}</span></button>
+  ));
   return (
     <div className="studio">
       <div className="studio-controls">
-        <Tabs value={tab} onChange={setTab} options={[['template', 'Template'], ['text', 'Text'], ['colour', 'Colours'], ['photo', 'Photo']]} />
+        <Tabs value={tab} onChange={setTab} options={[['size', '1 Size'], ['template', '2 Template'], ['text', '3 Text'], ['colour', '4 Colours'], ['photo', '5 Photo']]} />
         <div style={{ marginTop: 16 }}>
-          {tab === 'template' && (
+          {tab === 'size' && (
             <>
-              <div className="field"><span className="label">Print size</span>
-                <div className="chips">{Object.entries(TEMPLATES).map(([k, v]) => <button type="button" key={k} className="chip" aria-pressed={d.template === k} onClick={() => set({ template: k })}>{v.label}<span className="muted small"> {v.mm}</span></button>)}</div></div>
-              <div className="field"><span className="label">Choose a template</span>
-                <div className="layout-grid">{Object.keys(LAYOUTS).map((k) => <Thumb key={k} layout={k} d={d} matrix={matrix} img={img} on={d.layout === k} pick={() => set({ layout: k })} />)}</div></div>
+              <div className="field"><span className="label">For printing</span><div className="size-grid">{sizes(false)}</div></div>
+              <div className="field"><span className="label">For phone and social media</span><div className="size-grid">{sizes(true)}</div></div>
+              <button type="button" className="btn sm primary" onClick={() => setTab('template')}>Next: template <Icon name="right" size={14} /></button>
             </>
+          )}
+          {tab === 'template' && (
+            <div className="field"><span className="label">Choose a template</span>
+              <div className="layout-grid">{Object.keys(LAYOUTS).map((k) => <Thumb key={k} layout={k} d={d} matrix={matrix} img={img} on={d.layout === k} pick={() => set({ layout: k, pos: {} })} />)}</div>
+              <p className="small muted">Changing the template puts every part back in its place.</p></div>
           )}
           {tab === 'text' && (
             <>
@@ -114,27 +189,65 @@ export default function QrStudio({ url, initial, onChange, demo = false }: { url
                 {(['bg', 'accent', 'text'] as const).map((k) => <div key={k} className="field"><label htmlFor={`sc-${k}`}>{k === 'bg' ? 'Background' : k === 'accent' ? 'Accent' : 'Text'}</label><input id={`sc-${k}`} type="color" className="input" value={d[k]} onChange={(e) => set({ [k]: e.target.value })} /></div>)}
                 <div className="field"><span className="label">QR style</span><Tabs value={d.style} onChange={(v) => set({ style: v })} options={[['square', 'Square'], ['dots', 'Dots']]} /></div>
               </div>
-              <p className="small muted">Keep the QR dark on a white card and the text easy to read. The QR card is always white, so scanning stays reliable.</p>
+              <p className="small muted">The QR card is always white with a dark code, so scanning stays reliable.</p>
             </div>
           )}
           {tab === 'photo' && (
             <div className="field"><span className="label">Your shop or product picture</span>
-              <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" size={16} /> {img ? 'Change picture' : 'Add picture'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])]); e.target.value = ''; }} /></label>
-              {img && <button type="button" className="btn sm" style={{ marginLeft: 8 }} onClick={() => setImg(null)}>Remove</button>}
-              <p className="small muted">JPG, PNG, WebP, GIF, BMP and more. The picture stays on your device and is never uploaded.</p>
+              <div className="actions">
+                <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" size={16} /> {img ? 'Change picture' : 'Add picture'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+                {img && <button type="button" className="btn sm" onClick={() => { setImg(null); setSel(null); }}>Remove</button>}
+              </div>
+              {img && (
+                <>
+                  <div className="field" style={{ marginTop: 14 }}><span className="label">Where the picture goes</span>
+                    <Tabs value={d.photoBg ? 'bg' : 'box'} onChange={(v) => set({ photoBg: v === 'bg' })} options={[['box', 'In the template'], ['bg', 'Full background']]} /></div>
+                  {d.photoBg && <div className="field"><label htmlFor="st-shade">Colour shade over the picture: {Math.round(d.shade * 100)}%</label>
+                    <input id="st-shade" type="range" min={0} max={90} value={Math.round(d.shade * 100)} onChange={(e) => set({ shade: Number(e.target.value) / 100 })} />
+                    <span className="small muted">More shade makes the text easier to read.</span></div>}
+                  <div className="field"><label htmlFor="st-zoom">Picture zoom: {Math.round(d.photo.z * 100)}%</label>
+                    <input id="st-zoom" type="range" min={100} max={400} value={Math.round(d.photo.z * 100)} onChange={(e) => set({ photo: { ...d.photo, z: Number(e.target.value) / 100 } })} /></div>
+                  <button type="button" className="btn sm" onClick={() => reset('photo')}>Centre the picture</button>
+                  <p className="small muted">Drag the picture on the preview to choose which part shows.</p>
+                </>
+              )}
+              <p className="small muted">JPG, PNG, WebP, GIF, BMP and more. The picture stays on your device: it is never uploaded or saved.</p>
             </div>
           )}
         </div>
-        <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => { setD({ ...DEFAULT_DESIGN, template: d.template }); setImg(null); }}>Start over</button>
+        <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => { setD({ ...DEFAULT_DESIGN, template: d.template }); setImg(null); setSel(null); }}>Start over</button>
       </div>
       <div className="studio-preview">
-        <div className="paper"><canvas ref={canvas} className="studio-canvas" aria-label="Live preview of your design" /></div>
-        <p className="small muted" style={{ textAlign: 'center' }}>{t.label}, {t.mm}. Print file {pxSize(d.template).w} × {pxSize(d.template).h} px.</p>
+        <div className="paper">
+          <div ref={stage} className="studio-stage" tabIndex={0} role="application" aria-label="Design preview. Click or tap a part to select it, drag to move, drag the corner dot to resize. Arrow keys move, plus and minus resize."
+            onPointerDown={(e) => down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
+            <canvas ref={canvas} className="studio-canvas" aria-hidden="true" />
+            {selBox && (
+              <div className="sel-box" style={pct(selBox)}>
+                <span className="sel-tag">{NAMES[selBox.key]}</span>
+                <span className="sel-handle" onPointerDown={(e) => down(e, 'resize')} aria-hidden="true" />
+              </div>
+            )}
+          </div>
+        </div>
+        {sel && selVal ? (
+          <div className="sel-bar card">
+            <b>{NAMES[sel]}</b>
+            <label className="small" htmlFor="sel-size">{sel === 'photo' ? 'Zoom' : 'Size'} {Math.round(selVal.s * 100)}%</label>
+            <input id="sel-size" type="range" min={sel === 'photo' ? 100 : sel === 'qr' ? 60 : 30} max={sel === 'photo' ? 400 : 300} value={Math.round(selVal.s * 100)} onChange={(e) => apply(sel, { ...selVal, s: Number(e.target.value) / 100 })} />
+            <span className="actions"><button type="button" className="btn sm" onClick={() => reset(sel)}>Reset</button><button type="button" className="btn sm" onClick={() => setSel(null)}>Done</button></span>
+          </div>
+        ) : (
+          <p className="small muted studio-tip">Tip: tap any text, the QR or the picture on the preview to move it. Drag the corner dot to resize.
+            {moved && <> <button type="button" className="link-btn" onClick={() => reset('all')}>Put everything back</button></>}</p>
+        )}
+        <p className="small muted" style={{ textAlign: 'center' }}>{t.label}, {t.mm}. {SCREEN.has(d.template) ? 'Image' : 'Print file'} {size.w} × {size.h} px.</p>
         {demo && <p className="small" style={{ textAlign: 'center' }}>This is a sample QR. Paste your link above to make the real one and unlock the download.</p>}
         <div className="field"><span className="label">Download as</span><Tabs value={out} onChange={setOut} options={[['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP'], ['pdf', 'PDF']]} /></div>
         {error && <p className="error" role="alert">{error}</p>}
+        {note && <p className="small ok-text" role="status">{note}</p>}
         <button type="button" className="btn primary" disabled={!matrix || busy || demo} onClick={save}><Icon name="download" size={16} /> {busy ? 'Preparing...' : `Download ${out.toUpperCase()}`}</button>
-        <p className="small muted" style={{ textAlign: 'center' }}>Take the PDF to any print shop. Test-scan the print before ordering many.</p>
+        <p className="small muted" style={{ textAlign: 'center' }}>{SCREEN.has(d.template) ? 'Ready for WhatsApp status, Instagram and Facebook.' : 'Take the PDF to any print shop. Test-scan the print before ordering many.'}</p>
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import AccountApp from '@/components/site/AccountApp';
 import { getSettings } from '@/lib/settings';
-import { pageMeta } from '@/lib/seo';
+import { pageMeta, SITE_URL } from '@/lib/seo';
+import AdSlot from '@/components/site/AdSlot';
+import QrHistory from '@/components/site/QrHistory';
 
 export async function generateMetadata() {
   const s = await getSettings();
@@ -11,7 +13,9 @@ export default function AccountPage() {
   return (
     <main id="main" className="container">
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'Account', path: '/account/' }]} />
-      <AccountApp />
+      <AccountApp siteUrl={SITE_URL} />
+      <QrHistory />
+      <AdSlot place="account-bottom" />
     </main>
   );
 }

@@ -4,6 +4,16 @@ import GenerateAd from '@/components/site/GenerateAd';
 import Icon from '@/components/ui/Icon';
 import { download, CopyButton } from '../shared/fields';
 import { buildPayload, QR_TYPES, type Field, type QrType } from './payload';
+import { saveHistory } from '../qr-design/history';
+
+/** A safe short label for the history: links are kept, private details (Wi-Fi password, messages) are not. */
+function historyLabel(kind: QrType, vals: Record<string, string>, text: string) {
+  if (kind === 'url') return text;
+  if (kind === 'wifi') return `Wi-Fi: ${vals.ssid || ''}`.trim();
+  if (kind === 'social') return `${vals.network || ''} @${vals.handle || ''}`;
+  if (kind === 'upi') return `UPI: ${vals.vpa || ''}`;
+  return QR_TYPES[kind].label;
+}
 
 const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const STEPS = ['Checking your details', 'Building the QR pattern', 'Adding error correction', 'Applying colours and size'];
@@ -43,7 +53,10 @@ export default function QrTool({ type }: { type?: QrType }) {
     let n = 0;
     timer.current = setInterval(() => {
       n += 1;
-      if (n >= STEPS.length) { if (timer.current) clearInterval(timer.current); setStep(-1); setMade(snap); } else setStep(n);
+      if (n >= STEPS.length) {
+        if (timer.current) clearInterval(timer.current); setStep(-1); setMade(snap);
+        saveHistory({ kind: 'qr', title: QR_TYPES[kind].label, target: historyLabel(kind, vals, snap.text), qr_type: kind, template: '', layout: '', format: 'png' });
+      } else setStep(n);
     }, STEP_MS);
   }
   useEffect(() => {
