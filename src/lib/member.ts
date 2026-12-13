@@ -6,7 +6,7 @@ import { q, one } from './db';
 import { hashPassword, randomToken, safeEqual, sha256, verifyPassword } from './security';
 import { emailKey, emailSyntaxOk, domainOf, isDisposable } from './email-check';
 import { sendMail } from './mail';
-import { codeEmail, noticeEmail, otpEmail, type NoticeKind } from './mail-template';
+import { codeEmail, noticeEmail, otpEmail, welcomeEmail, type NoticeKind } from './mail-template';
 import { issueCode, useCode } from './auth-code';
 import { getSettings } from './settings';
 import { SITE_URL } from './seo';
@@ -55,6 +55,15 @@ export async function register(name: string, email: string, password: string): P
   const row = await one<{ id: number }>('insert into members (name,email,email_key,password_hash) values ($1,$2,$3,$4) on conflict (email_key) do nothing returning id', [name, email, key, hash]);
   return row ? { id: row.id } : { error: 'An account with this email already exists. Sign in instead.' };
 }
+/** A failed welcome mail must never stop the sign-up.  */
+async function welcome(memberId: number) {
+  try {
+    const [m, s] = await Promise.all([one<{ name: string; email: string }>('select name, email from members where id=$1', [memberId]), getSettings()]);
+    if (!m) return;
+    const mail = welcomeEmail(m.name, s.site_name, SITE_URL);
+    await sendMail(m.email, mail.subject, mail.text, mail.html);
+  } catch (e) { console.error('[mail] welcome email failed:', (e as Error).message); }
+}
 export async function verifyCode(email: string, code: string): Promise<{ id: number } | { error: string }> {
   const m = await one<{ id: number; code_hash: string; code_expires: Date | null; code_tries: number; verified: boolean }>('select id, code_hash, code_expires, code_tries, verified from members where email_key=$1', [emailKey(email)]);
   if (!m || !m.code_hash) return { error: 'No pending sign-up for this email.' };
@@ -62,6 +71,7 @@ export async function verifyCode(email: string, code: string): Promise<{ id: num
   await q('update members set code_tries=code_tries+1 where id=$1', [m.id]);
   if (!safeEqual(sha256(code.trim()), m.code_hash)) return { error: 'That code is wrong.' };
   await q("update members set verified=true, code_hash='', code_expires=null where id=$1", [m.id]);
+  await welcome(m.id);
   return { id: m.id };
 }
 const tell = async (email: string, name: string, kind: NoticeKind) => {
