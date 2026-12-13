@@ -175,7 +175,7 @@ export default function QrStudio({ url, initial, onChange, demo = false, title =
   return (
     <div className="studio">
       <div className="studio-controls">
-        <Tabs value={tab} onChange={setTab} options={[['design', '1 Design'], ['details', '2 Your details'], ['style', '3 Style (optional)']]} />
+        <Tabs value={tab} onChange={setTab} options={[['design', 'Design'], ['details', 'Your details'], ['style', 'Style (optional)']]} />
         <div style={{ marginTop: 16 }}>
           {tab === 'design' && (
             <>

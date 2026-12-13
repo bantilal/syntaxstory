@@ -5,6 +5,7 @@ import Icon from '../ui/Icon';
 import { Tabs } from '@/tools/shared/fields';
 import { decodeImage } from '@/tools/shared/image';
 import PageRender from './PageRender';
+import PromoBanner from './PromoBanner';
 import { useHoldDrag } from './useHoldDrag';
 import { KINDS, linkHref, type Link } from '@/lib/link-hub-core';
 import { BLOCK_LABELS, LIMITS, PAGE_DESIGNS, PRESETS, makeBlock, newId, type Block, type BlockType, type Layout, type Style } from '@/lib/page-blocks';
@@ -56,8 +57,9 @@ async function shrink(file: File, max = 900): Promise<string> {
   throw new Error('This picture is too large. Choose a smaller one.');
 }
 
-export default function PageBuilder({ profile, links, layout, onChange, url }: { profile: Profile; links: Link[]; layout: Layout; onChange: (l: Layout) => void; url: string }) {
+export default function PageBuilder({ profile, links, layout, onChange, url, startTab = 'templates', colourField }: { profile: Profile; links: Link[]; layout: Layout; onChange: (l: Layout) => void; url: string; startTab?: 'templates' | 'blocks' | 'style'; colourField?: React.ReactNode }) {
   const [open, setOpen] = useState<string | null>(null), [error, setError] = useState('');
+  const [tab, setTab] = useState(startTab);
   // Old: HTML5 draggable. It did not work on phones, it dragged the block while selecting text inside it,
   // and it only dropped on the thin gaps. Press-and-hold drag below fixes all three.
   const { root, drag, start } = useHoldDrag(
@@ -172,7 +174,9 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
   return (
     <div className={`pb${drag ? ' is-dragging' : ''}`}>
       <div className="pb-main" ref={root}>
-        <div className="pb-designs">
+        <Tabs value={tab} onChange={setTab} options={[['templates', 'Templates'], ['blocks', 'Blocks'], ['style', 'Colours and style']]} />
+        {error && <p className="error" role="alert">{error}</p>}
+        {tab === 'templates' && <div className="pb-designs">
           <h3 style={{ margin: 0 }}>Page design</h3>
           <p className="small muted">Start from a ready design, then change anything below. Your name, photo and links stay.</p>
           <div className="pb-design-grid">
@@ -191,14 +195,14 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
               <span className="actions"><button type="button" className="btn sm primary" onClick={() => applyDesign(ask)}>Use this design</button><button type="button" className="btn sm" onClick={() => setAsk(null)}>Cancel</button></span>
             </div>
           )}
-        </div>
+        </div>}
+        {tab === 'blocks' && <>
         <div className="actions" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Page layout</h3>{addMenu("root")}</div>
         <p className="small muted">Drag a block by its dots, or press and hold its name, then drop it anywhere. The arrows work too. Put blocks side by side with a Columns block.</p>
-        {error && <p className="error" role="alert">{error}</p>}
         {renderList("root")}
         {drag && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}><Icon name="grip" size={14} /> {drag.label}</div>}
-        <details className="pb-style" open>
-          <summary className="label" style={{ cursor: 'pointer' }}>STYLE</summary>
+        </>}
+        {tab === 'style' && <div className="pb-style">
           <div className="chips" style={{ margin: '10px 0' }}>{PRESETS.map(([n, p]) => <button key={n} type="button" className="chip" onClick={() => setStyle(p)}><span className="dot" style={{ background: p.bg || '#D5E3F4', marginRight: 6 }} />{n}</button>)}</div>
           <div className="pair">
             {colour('Page background', layout.style.bg, (v) => setStyle({ bg: v }), 'st-bg')}
@@ -211,11 +215,13 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
             <div className="field"><span className="label">Corners</span><Tabs value={layout.style.radius} onChange={(v) => setStyle({ radius: v })} options={[['sharp', 'Sharp'], ['soft', 'Soft'], ['round', 'Round']]} /></div>
             <div className="field"><span className="label">Buttons</span><Tabs value={layout.style.button} onChange={(v) => setStyle({ button: v })} options={[['solid', 'Solid'], ['outline', 'Outline'], ['soft', 'Soft']]} /></div>
           </div>
-        </details>
+          {colourField}
+        </div>}
       </div>
       <div className="pb-preview">
         <div className="label" style={{ textAlign: 'center', marginBottom: 6 }}>LIVE PREVIEW</div>
-        <div className="pb-phone"><div className="pb-screen"><PageRender profile={{ ...profile, links: shown }} layout={layout} url={url} preview /></div></div>
+        <div className="pb-phone"><div className="pb-screen"><PageRender profile={{ ...profile, links: shown }} layout={layout} url={url} preview /><PromoBanner preview /></div></div>
+        <p className="small muted" style={{ textAlign: 'center' }}>The bottom banner and ads are on every free page.</p>
       </div>
     </div>
   );

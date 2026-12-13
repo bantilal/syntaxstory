@@ -104,7 +104,22 @@ function PageCard({ p, origin, onEdit, onDesign }: { p: Page; origin: string; on
 }
 
 /* ---------- create or edit a page ---------- */
-function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null; origin: string; onBack: () => void; onSaved: (slug: string) => void; onDesign: (slug: string, d: Design) => void }) {
+// One order for everything: details, links, design, then the QR poster.
+const STEPS = ['Your details', 'Links', 'Design', 'QR poster'];
+function Steps({ at, onGo, locked }: { at: number; onGo: (n: number) => void; locked?: (n: number) => boolean }) {
+  return (
+    <ol className="pagesteps" aria-label="Page creation steps">
+      {STEPS.map((label, i) => (
+        <li key={label}><button type="button" aria-current={at === i + 1 ? 'step' : undefined} disabled={locked?.(i + 1)} onClick={() => onGo(i + 1)}><span>{i + 1}</span> {label}</button></li>
+      ))}
+    </ol>
+  );
+}
+/** Which step holds the thing an error message is about. */
+const stepFor = (message: string) => (/button|picture|column/i.test(message) ? 3 : /link|value/i.test(message) ? 2 : /page name|your name/i.test(message) ? 1 : 0);
+
+function Editor({ page, origin, startAt = 1, onBack, onSaved }: { page: Page | null; origin: string; startAt?: number; onBack: () => void; onSaved: (slug: string) => void }) {
+  const [step, setStep] = useState(startAt);
   const [f, setF] = useState({ slug: page?.slug ?? '', name: page?.name ?? '', title: page?.title ?? '', bio: page?.bio ?? '', theme: page?.theme ?? 'blue', qr_mode: page?.qr_mode ?? 'page' });
   const [rows, setRows] = useState<Row[]>(page ? page.links.map((l) => ({ id: l.id, kind: l.kind, value: l.value, label: l.label ?? '' })) : [{ id: 'l0', kind: 'whatsapp', value: '', label: '' }, { id: 'l1', kind: 'phone', value: '', label: '' }, { id: 'l2', kind: 'instagram', value: '', label: '' }]);
   const [layout, setLayout] = useState<Layout>(page?.layout ?? defaultLayout());
@@ -112,13 +127,19 @@ function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const setRow = (id: string, p: Partial<Row>) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const filled = rows.filter((r) => r.value.trim());
+  const step1Ok = Boolean(f.name.trim()) && (Boolean(page) || /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(f.slug));
+  function go(n: number) {
+    if (n > 1 && !step1Ok) { setStep(1); setError('First add your name and a page name of 3 to 30 letters, numbers or hyphens.'); return; }
+    if (n === 4) { save(); return; } // the QR poster needs the saved page
+    setError(''); setStep(n); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   async function save() {
     setBusy(true); setError('');
     try {
       const body = { ...f, qr_mode: filled.some((r) => r.id === f.qr_mode) ? f.qr_mode : 'page', links: rows, design: page?.design ?? DEFAULT_DESIGN, layout };
       await api('/api/member/pages/', page ? 'PUT' : 'POST', body);
       onSaved(f.slug);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { const m = (e as Error).message; setError(m); setStep((n) => stepFor(m) || n); }
     setBusy(false);
   }
   async function remove() {
@@ -130,12 +151,16 @@ function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null
   return (
     <section className="card lg section">
       <div className="actions" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>{page ? 'Edit page' : 'New page'}</h2><button className="btn" onClick={onBack}><Icon name="left" size={16} /> Back</button></div>
-      <div className="pair" style={{ marginTop: 16 }}>
+      <Steps at={step} onGo={go} locked={(n) => busy || (!page && n === 4)} />
+      {step === 1 && <>
+      <div className="pair">
         <div className="field"><label htmlFor="e-name">Your name or brand</label><input id="e-name" className="input" maxLength={60} value={f.name} onChange={(e) => set('name', e.target.value)} /></div>
         <div className="field"><label htmlFor="e-title">Headline <span className="muted small">(optional)</span></label><input id="e-title" className="input" maxLength={80} value={f.title} onChange={(e) => set('title', e.target.value)} /></div>
       </div>
       <div className="field"><label htmlFor="e-bio">About <span className="muted small">(optional)</span></label><textarea id="e-bio" className="input" rows={2} maxLength={240} value={f.bio} onChange={(e) => set('bio', e.target.value)} /></div>
       {!page && <div className="field"><label htmlFor="e-slug">Page name (your link)</label><input id="e-slug" className="input" maxLength={30} value={f.slug} onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))} placeholder="ravi" autoComplete="off" /></div>}
+      </>}
+      {step === 2 && <>
       <div className="label" style={{ margin: '8px 0' }}>Your links</div>
       <div className="list">
         {rows.map((r) => (
@@ -158,15 +183,17 @@ function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null
           {filled.map((r) => <option key={r.id} value={r.id}>Go straight to {nameOf(r)} ({r.value.slice(0, 24)})</option>)}
         </select>
         <span className="small muted">Straight to WhatsApp or a call means one less tap. Every scan is still counted.</span></div>
-      <div className="label" style={{ margin: '16px 0 4px' }}>PAGE DESIGN</div>
-      <PageBuilder profile={{ slug: f.slug || 'yourname', name: f.name || 'Your name', title: f.title, bio: f.bio }} links={rows.map((r) => ({ id: r.id, kind: r.kind, value: r.value, label: r.label.trim() || undefined }))} layout={layout} onChange={setLayout} url={`${origin}/u/${f.slug || 'yourname'}/`} />
-      <div className="field" style={{ marginTop: 16 }}><span className="label">Main colour (used when you do not pick colours in the style box)</span><div className="chips">{THEMES.map((t) => <button key={t} className="chip" aria-pressed={f.theme === t} onClick={() => set('theme', t)}><span className="dot" style={{ background: THEME_DOT[t], marginRight: 6 }} />{t}</button>)}</div></div>
+      </>}
+      {step === 3 && <PageBuilder profile={{ slug: f.slug || 'yourname', name: f.name || 'Your name', title: f.title, bio: f.bio }} links={rows.map((r) => ({ id: r.id, kind: r.kind, value: r.value, label: r.label.trim() || undefined }))} layout={layout} onChange={setLayout} url={`${origin}/u/${f.slug || 'yourname'}/`}
+        startTab={page ? 'blocks' : 'templates'}
+        colourField={<div className="field" style={{ marginTop: 16 }}><span className="label">Main colour (used when you do not pick colours above)</span><div className="chips">{THEMES.map((t) => <button key={t} type="button" className="chip" aria-pressed={f.theme === t} onClick={() => set('theme', t)}><span className="dot" style={{ background: THEME_DOT[t], marginRight: 6 }} />{t}</button>)}</div></div>} />}
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="actions">
-        <button className="btn primary" disabled={busy || !f.name || !f.slug} onClick={save}><Icon name="check" size={16} /> {busy ? 'Saving...' : 'Save page'}</button>
-        <button className="btn" disabled={busy} onClick={onBack}><Icon name="x" size={16} /> Cancel</button>
-        {page && <button className="btn" disabled={busy} onClick={() => onDesign(page.slug, page.design)}><Icon name="qr" size={16} /> QR poster</button>}
-        {page && <button className="btn" disabled={busy} onClick={remove}><Icon name="trash" size={16} /> Delete</button>}
+      <div className="actions stepnav">
+        {step > 1 && <button type="button" className="btn" disabled={busy} onClick={() => go(step - 1)}><Icon name="left" size={16} /> {STEPS[step - 2]}</button>}
+        {step < 3 && <button type="button" className={`btn${page ? '' : ' primary'}`} disabled={busy} onClick={() => go(step + 1)}>Next: {STEPS[step]} <Icon name="right" size={16} /></button>}
+        {(page || step === 3) && <button type="button" className="btn primary" disabled={busy || !f.name || !f.slug} onClick={save}><Icon name="check" size={16} /> {busy ? 'Saving...' : 'Save and design QR'}</button>}
+        <button type="button" className="btn" disabled={busy} onClick={onBack}><Icon name="x" size={16} /> Cancel</button>
+        {page && <button type="button" className="btn" disabled={busy} onClick={remove}><Icon name="trash" size={16} /> Delete</button>}
       </div>
     </section>
   );
@@ -201,7 +228,7 @@ function ChangePassword() {
 // even when this page was opened from a preview or www address.
 export default function AccountApp({ siteUrl = '' }: { siteUrl?: string }) {
   const [member, setMember] = useState<Member | null | undefined>(undefined), [pages, setPages] = useState<Page[]>([]), [max, setMax] = useState(5);
-  const [view, setView] = useState<{ kind: 'list' } | { kind: 'edit'; slug: string | null } | { kind: 'design'; slug: string }>({ kind: 'list' });
+  const [view, setView] = useState<{ kind: 'list' } | { kind: 'edit'; slug: string | null; step?: number } | { kind: 'design'; slug: string }>({ kind: 'list' });
   const [origin, setOrigin] = useState(''), [error, setError] = useState('');
   // Old: useEffect(() => setOrigin(window.location.origin), []); // QR got the wrong domain on preview/www addresses
   useEffect(() => setOrigin(siteUrl || window.location.origin), [siteUrl]);
@@ -236,13 +263,14 @@ export default function AccountApp({ siteUrl = '' }: { siteUrl?: string }) {
           <ChangePassword />
         </>
       )}
-      {view.kind === 'edit' && <Editor key={view.slug ?? 'new'} page={cur} origin={origin} onBack={() => { setView({ kind: 'list' }); load(); }} onSaved={async (slug) => { await load(); setView({ kind: 'design', slug }); }} onDesign={(slug) => setView({ kind: 'design', slug })} />}
+      {view.kind === 'edit' && <Editor key={view.slug ?? 'new'} page={cur} origin={origin} startAt={view.step} onBack={() => { setView({ kind: 'list' }); load(); }} onSaved={async (slug) => { await load(); setView({ kind: 'design', slug }); }} />}
       {view.kind === 'design' && cur && (
         <section className="card lg section">
           <div className="actions" style={{ justifyContent: 'space-between' }}>
             <div><h2 style={{ margin: 0 }}>QR template studio for {cur.name}</h2><p className="muted small" style={{ margin: 0 }}>The QR opens <b>{origin.replace(/^https?:\/\//, '')}/q/{cur.slug}/</b>, counts the scan, and sends people to your page or straight to {cur.qr_mode === 'page' ? 'your page' : 'your chosen link'}.</p></div>
             <button className="btn" onClick={() => { setView({ kind: 'list' }); load(); }}><Icon name="left" size={16} /> Done</button>
           </div>
+          <Steps at={4} onGo={(n) => { if (n < 4) setView({ kind: 'edit', slug: cur.slug, step: n }); }} />
           <div style={{ marginTop: 16 }}><QrStudio url={`${origin}/q/${cur.slug}/`} initial={cur.design} onChange={(d) => saveDesign(cur.slug, d)} title={`${cur.name} (link page)`} /></div>
         </section>
       )}
