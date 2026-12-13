@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import GenerateAd from '@/components/site/GenerateAd';
 import Icon from '@/components/ui/Icon';
+import MapPicker from '@/components/site/MapPicker';
+import { coordsOf, formatLatLng } from '@/lib/map-location';
 import { download, CopyButton } from '../shared/fields';
 import { buildPayload, QR_TYPES, type Field, type QrType } from './payload';
 import { saveHistory } from '../qr-design/history';
@@ -83,7 +85,10 @@ export default function QrTool({ type }: { type?: QrType }) {
                 {(Object.keys(QR_TYPES) as QrType[]).map((k) => <option key={k} value={k}>{QR_TYPES[k].label}</option>)}
               </select></div>
           )}
-          {def.fields.map((f) => <Input key={kind + f.key} f={f} value={vals[f.key] ?? DEFAULTS[f.key] ?? (f.type === 'select' ? f.options![0][0] : '')} onChange={(v) => setVals((s) => ({ ...s, [f.key]: v }))} />)}
+          {kind === 'location' ? (
+            <MapPicker id="qr-loc" showLink value={vals.lat && vals.lng ? formatLatLng({ lat: Number(vals.lat), lng: Number(vals.lng) }) : vals.link ?? ''}
+              onPick={(v) => { const c = coordsOf(v); setVals((s) => ({ ...s, link: c ? '' : v, lat: c ? String(c.lat) : '', lng: c ? String(c.lng) : '' })); }} />
+          ) : def.fields.map((f) => <Input key={kind + f.key} f={f} value={vals[f.key] ?? DEFAULTS[f.key] ?? (f.type === 'select' ? f.options![0][0] : '')} onChange={(v) => setVals((s) => ({ ...s, [f.key]: v }))} />)}
           <details className="field"><summary className="label" style={{ cursor: 'pointer' }}>Colours and size</summary>
             <div className="pair" style={{ marginTop: 12 }}>
               <div className="field"><label htmlFor="qr-fg">QR colour</label><input id="qr-fg" type="color" className="input" value={fg} onChange={(e) => setFg(e.target.value)} /></div>

@@ -2,8 +2,9 @@
 // QuickToolBox by NumSkillz. It adds only what is missing, so it is safe on every start.
 // Bump SEO_PACK_VERSION when this file adds new content, so it runs once more.
 import type { Query } from '../lib/db';
+import { GUIDES, POST_TAGS } from './guides-pack';
 
-const SEO_PACK_VERSION = 'v4';
+const SEO_PACK_VERSION = 'v5';
 
 /** Old default keyword list; a saved value equal to it (or empty) is replaced by the new one. */
 const OLD_KEYWORDS = 'QuickToolBox, QuickToolBox by NumSkillz, NumSkillz, numskillz.in, free online tools, QR code generator, QR code designer, link in bio page, PDF to JPG, image to PDF, image converter, currency converter, EMI calculator, SIP calculator, GST calculator, online calculators India';
@@ -17,7 +18,7 @@ const KEYWORDS_V2 = [
   'EMI calculator', 'SIP calculator', 'GST calculator', 'percentage calculator', 'word counter', 'online calculators India',
 ].join(', ');
 
-export const BRAND_KEYWORDS = [
+const KEYWORDS_V4 = [
   'NumSkillz Tools', 'NumSkillz online tools', 'NumSkillz free tools', 'NumSkillz tool box', 'NumSkillz ToolBox', 'NumSkillz tools website',
   'NumSkillz QR code generator', 'NumSkillz PDF tools', 'NumSkillz image tools', 'NumSkillz calculator', 'NumSkillz EMI calculator',
   'QuickToolBox', 'QuickToolBox by NumSkillz', 'Quick Tool Box', 'Quick ToolBox', 'quicktoolbox numskillz', 'quick tool box by numskillz',
@@ -28,12 +29,18 @@ export const BRAND_KEYWORDS = [
   'EMI calculator', 'SIP calculator', 'GST calculator', 'percentage calculator', 'word counter', 'online calculators India',
 ].join(', ');
 
+/** Version 5 adds the location, link page and poster searches. */
+export const BRAND_KEYWORDS = `${KEYWORDS_V4}, ${[
+  'location QR code', 'Google Maps QR code', 'latitude longitude finder', 'link in bio with map location', 'QR poster maker',
+  'visiting card with QR code', 'FD calculator', 'age calculator', 'NumSkillz link page', 'NumSkillz location QR code', 'NumSkillz students tools', 'NumSkillz business tools',
+].join(', ')}`;
+
 const HOME_TITLE_V2 = 'QuickToolBox by NumSkillz - Free Online Tools: QR Code, PDF, Image and Calculators';
 const HOME_DESCRIPTION_V2 = 'QuickToolBox by NumSkillz: free QR code generator, PDF and image tools, EMI, SIP and GST calculators. No sign-up, files stay on your device.';
 export const HOME_TITLE = 'NumSkillz Tools | QuickToolBox - Free QR, PDF and Image Tools';
 export const HOME_DESCRIPTION = 'NumSkillz Tools (QuickToolBox by NumSkillz): free QR code generator, PDF and image tools, EMI, SIP and GST calculators. No sign-up, files stay on your device.';
 
-type SeoPost = { title: string; slug: string; cat: string; tool: string; excerpt: string; seo_title: string; seo_description: string; tags: string; body: string; faqs: [string, string][] };
+export type SeoPost = { title: string; slug: string; cat: string; tool: string; excerpt: string; seo_title: string; seo_description: string; tags: string; body: string; faqs: [string, string][] };
 
 const POSTS: SeoPost[] = [
   {
@@ -558,7 +565,7 @@ export async function ensureSeoPack(q: Query) {
   // Brand keywords and home text: fill only when empty or still the old default.
   const saved = Object.fromEntries((await q("select key, value from site_settings where key in ('seo_keywords','home_title','home_description')")).map((r) => [r.key, r.value]));
   const put = (key: string, value: string) => q('insert into site_settings (key,value) values ($1,$2) on conflict (key) do update set value=$2', [key, value]);
-  if (!saved.seo_keywords || saved.seo_keywords === OLD_KEYWORDS || saved.seo_keywords === KEYWORDS_V2) await put('seo_keywords', BRAND_KEYWORDS);
+  if (!saved.seo_keywords || saved.seo_keywords === OLD_KEYWORDS || saved.seo_keywords === KEYWORDS_V2 || saved.seo_keywords === KEYWORDS_V4) await put('seo_keywords', BRAND_KEYWORDS);
   if (!saved.home_title || saved.home_title === HOME_TITLE_V2) await put('home_title', HOME_TITLE);
   if (!saved.home_description || saved.home_description === HOME_DESCRIPTION_V2) await put('home_description', HOME_DESCRIPTION);
 
@@ -566,13 +573,15 @@ export async function ensureSeoPack(q: Query) {
   for (const t of await q('select id, slug from tools')) ids[t.slug] = t.id;
   const posted = new Set((await q('select slug from posts')).map((r) => r.slug));
   let age = 0;
-  for (const p of POSTS) {
+  for (const p of [...POSTS, ...GUIDES]) {
     if (posted.has(p.slug)) continue;
     const [row] = await q(
       "insert into posts (title,slug,category,tool_id,excerpt,body,tags,seo_title,seo_description,status,author,updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'live','NumSkillz team', now() - make_interval(mins => $10)) returning id",
       [p.title, p.slug, p.cat, ids[p.tool] ?? null, p.excerpt, p.body, p.tags, p.seo_title, p.seo_description, age++]);
     for (const [i, [question, answer]] of p.faqs.entries()) await q("insert into faqs (scope,ref_id,question,answer,sort_order) values ('post',$1,$2,$3,$4)", [row.id, question, answer, i]);
   }
+  // Guides published without tags get them now; tags typed in the admin are kept.
+  for (const [slug, tags] of Object.entries(POST_TAGS)) await q("update posts set tags=$1 where slug=$2 and coalesce(tags,'')=''", [tags, slug]);
   const homeFaqs = new Set((await q("select question from faqs where scope='home'")).map((r) => r.question));
   let order = 100;
   for (const [question, answer] of HOME_FAQS) if (!homeFaqs.has(question)) await q("insert into faqs (scope,ref_id,question,answer,sort_order) values ('home',0,$1,$2,$3)", [question, answer, order++]);

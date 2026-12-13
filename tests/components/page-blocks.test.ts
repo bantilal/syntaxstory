@@ -25,7 +25,9 @@ test('link blocks must point at a real link', () => {
 });
 test('button addresses must be web addresses', () => {
   const r = cleanLayout({ blocks: [{ type: 'button', label: 'Shop', url: 'javascript:alert(1)' }, { type: 'button', label: 'Shop', url: 'myshop.in/menu' }] }, ids);
-  assert.ok('value' in r && r.value.blocks.length === 1 && (r.value.blocks[0] as Extract<Block, { type: 'button' }>).url === 'myshop.in/menu');
+  assert.ok('error' in r); // a bad address is reported, not dropped silently
+  const ok = cleanLayout({ blocks: [{ type: 'button', label: 'Menu', url: '' }, { type: 'button', label: 'Shop', url: 'myshop.in/menu' }] }, ids);
+  assert.ok('value' in ok && ok.value.blocks.length === 2 && (ok.value.blocks[1] as Extract<Block, { type: 'button' }>).url === 'myshop.in/menu');
 });
 test('pictures must be small data images', () => {
   assert.ok('value' in cleanLayout({ blocks: [{ type: 'image', src: png, alt: 'x', shape: 'wide' }] }, ids));

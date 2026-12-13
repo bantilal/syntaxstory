@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Icon from '../ui/Icon';
 import { KINDS, linkHref, type Link } from '@/lib/link-hub-core';
 import { FONT_STACKS, type Block, type Layout } from '@/lib/page-blocks';
+import { appleHref, isAppleDevice } from '@/lib/map-location';
 
 type View = { slug: string; name: string; title: string; bio: string; links: Link[] };
 type Ctx = { p: View; url: string; qr: string; preview: boolean; count: (id: string) => void; hrefs: Map<string, string> };
@@ -14,7 +15,13 @@ const labelOf = (l: Link) => l.label || KINDS[l.kind]?.label || l.kind;
 
 function LinkItem({ l, c, mode }: { l: Link; c: Ctx; mode: 'list' | 'buttons' | 'icons' }) {
   const href = c.hrefs.get(l.id) || '#', icon = KINDS[l.kind]?.icon || 'link';
-  const go = (e: React.MouseEvent) => { if (c.preview) { e.preventDefault(); return; } c.count(l.id); };
+  const go = (e: React.MouseEvent) => {
+    if (c.preview) { e.preventDefault(); return; }
+    c.count(l.id);
+    // iPhone, iPad and Mac open an exact spot in Apple Maps.
+    const apple = l.kind === 'maps' && isAppleDevice(navigator.userAgent) ? appleHref(l.value, labelOf(l)) : null;
+    if (apple) { e.preventDefault(); window.location.href = apple; }
+  };
   const attrs = { href, onClick: go, target: href.startsWith('http') && !c.preview ? '_blank' : undefined, rel: 'noopener noreferrer nofollow' };
   if (mode === 'icons') return <a {...attrs} className="pv-icon" aria-label={labelOf(l)} title={labelOf(l)}><Icon name={icon} size={20} /></a>;
   if (mode === 'buttons') return <a {...attrs} className="pv-btn"><Icon name={icon} size={16} /> {labelOf(l)}</a>;

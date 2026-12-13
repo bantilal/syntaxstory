@@ -5,7 +5,8 @@ import Icon from '../ui/Icon';
 import { Tabs } from '@/tools/shared/fields';
 import { decodeImage } from '@/tools/shared/image';
 import PageRender from './PageRender';
-import { KINDS, type Link } from '@/lib/link-hub-core';
+import { useHoldDrag } from './useHoldDrag';
+import { KINDS, linkHref, type Link } from '@/lib/link-hub-core';
 import { BLOCK_LABELS, LIMITS, PAGE_DESIGNS, PRESETS, makeBlock, newId, type Block, type BlockType, type Layout, type Style } from '@/lib/page-blocks';
 
 type Profile = { slug: string; name: string; title: string; bio: string };
@@ -56,7 +57,13 @@ async function shrink(file: File, max = 900): Promise<string> {
 }
 
 export default function PageBuilder({ profile, links, layout, onChange, url }: { profile: Profile; links: Link[]; layout: Layout; onChange: (l: Layout) => void; url: string }) {
-  const [open, setOpen] = useState<string | null>(null), [drag, setDrag] = useState<string | null>(null), [over, setOver] = useState(''), [error, setError] = useState('');
+  const [open, setOpen] = useState<string | null>(null), [error, setError] = useState('');
+  // Old: HTML5 draggable. It did not work on phones, it dragged the block while selecting text inside it,
+  // and it only dropped on the thin gaps. Press-and-hold drag below fixes all three.
+  const { root, drag, start } = useHoldDrag(
+    (id, zone) => { const [key, i] = zone.split(':'); drop(id, key, Number(i)); },
+    (id, zone) => { const key = zone.split(':')[0]; return !key.startsWith(id) && !(locate(layout, id)?.block.type === 'columns' && key !== 'root'); },
+  );
   const shown = links.filter((l) => l.value.trim());
   const [ask, setAsk] = useState<string | null>(null);
   /** Applies a ready-made design. The photo or logo already chosen is kept. */
@@ -73,7 +80,7 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
   const dup = (id: string) => { const at = locate(layout, id); if (!at) return; const list = getList(layout, at.key); onChange(setList(layout, at.key, [...list.slice(0, at.index + 1), clone(at.block), ...list.slice(at.index + 1)])); };
   const nudge = (id: string, d: -1 | 1) => { const at = locate(layout, id); if (!at) return; const list = [...getList(layout, at.key)], j = at.index + d; if (j < 0 || j >= list.length) return; [list[at.index], list[j]] = [list[j], list[at.index]]; onChange(setList(layout, at.key, list)); };
   function drop(id: string, key: Key, index: number) {
-    const at = locate(layout, id); setDrag(null); setOver('');
+    const at = locate(layout, id);
     if (!at || (at.block.type === 'columns' && key !== 'root') || key.startsWith(id)) return;
     if (key !== 'root' && getList(layout, key).length >= LIMITS.perColumn && at.key !== key) { setError(`A column holds up to ${LIMITS.perColumn} blocks.`); return; }
     setError('');
@@ -116,7 +123,8 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
         {b.type === 'link' && <div className="field"><label htmlFor={f('r')}>Which link</label>
           <select id={f('r')} className="input" value={b.ref} onChange={(e) => set(id, { ref: e.target.value })}><option value="">Choose...</option>{shown.map((l) => <option key={l.id} value={l.id}>{l.label || KINDS[l.kind]?.label} ({l.value.slice(0, 24)})</option>)}</select></div>}
         {b.type === 'button' && <><div className="field"><label htmlFor={f('l')}>Button text</label><input id={f('l')} className="input" maxLength={40} value={b.label} onChange={(e) => set(id, { label: e.target.value })} /></div>
-          <div className="field"><label htmlFor={f('u')}>Opens this address</label><input id={f('u')} className="input" maxLength={300} placeholder="yourshop.com/menu" value={b.url} onChange={(e) => set(id, { url: e.target.value })} /></div></>}
+          <div className="field"><label htmlFor={f('u')}>Opens this address</label><input id={f('u')} className="input" maxLength={300} placeholder="yourshop.com/menu" value={b.url} onChange={(e) => set(id, { url: e.target.value })} />
+            {!linkHref('website', b.url) && <span className="small muted">{b.url ? 'This is not a web address yet.' : 'The button shows on your page once it has an address.'}</span>}</div></>}
         {b.type === 'space' && <div className="field"><span className="label">Height</span><Tabs value={b.size} onChange={(v) => set(id, { size: v })} options={[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]} /></div>}
         {b.type === 'columns' && <div className="field"><span className="label">Columns</span><Tabs value={String(b.cols) as '2' | '3'} onChange={(v) => { const n = Number(v) as 2 | 3; set(id, { cols: n, items: Array.from({ length: n }, (_, k) => b.items[k] ?? []) } as Partial<Block>); }} options={[['2', '2 columns'], ['3', '3 columns']]} /></div>}
         {align}
@@ -128,7 +136,7 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
   }
 
   const zone = (k: Key, i: number) => (
-    <div key={`z${i}`} className={`pb-zone${over === `${k}:${i}` ? ' on' : ''}${drag ? ' live' : ''}`} onDragOver={(e) => { if (drag) { e.preventDefault(); setOver(`${k}:${i}`); } }} onDragLeave={() => setOver('')} onDrop={(e) => { e.preventDefault(); if (drag) drop(drag, k, i); }} />
+    <div key={`z${i}`} className={`pb-zone${drag ? ' live' : ''}${drag?.over === `${k}:${i}` ? ' on' : ''}`} data-zone={`${k}:${i}`} />
   );
   const addMenu = (k: Key) => (
     <details className="pb-add"><summary className="btn sm"><Icon name="plus" size={14} /> Add block</summary>
@@ -141,10 +149,10 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
         {zone(k, 0)}
         {list.map((b, i) => (
           <div key={b.id}>
-            <div className={`pb-item${open === b.id ? ' open' : ''}${drag === b.id ? ' dragging' : ''}`} draggable onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', b.id); e.dataTransfer.effectAllowed = 'move'; setDrag(b.id); }} onDragEnd={() => { setDrag(null); setOver(''); }}>
+            <div className={`pb-item${open === b.id ? ' open' : ''}${drag?.id === b.id ? ' dragging' : ''}`}>
               <div className="pb-head">
-                <span className="pb-grip" title="Drag to move" aria-hidden="true"><Icon name="grip" size={16} /></span>
-                <button type="button" className="pb-title" aria-expanded={open === b.id} onClick={() => setOpen(open === b.id ? null : b.id)}><Icon name={ICONS[b.type]} size={16} /> <b>{BLOCK_LABELS[b.type]}</b> <span className="muted small">{summary(b, links)}</span></button>
+                <span className="pb-grip drag-handle" data-grip title="Drag to move" aria-hidden="true" onPointerDown={(e) => start(e, b.id, BLOCK_LABELS[b.type])}><Icon name="grip" size={16} /></span>
+                <button type="button" className="pb-title drag-hold" onPointerDown={(e) => start(e, b.id, BLOCK_LABELS[b.type])} aria-expanded={open === b.id} onClick={() => setOpen(open === b.id ? null : b.id)}><Icon name={ICONS[b.type]} size={16} /> <b>{BLOCK_LABELS[b.type]}</b> <span className="muted small">{summary(b, links)}</span></button>
                 <button type="button" className="btn sm" aria-label="Move up" disabled={i === 0} onClick={() => nudge(b.id, -1)}><Icon name="up" size={14} /></button>
                 <button type="button" className="btn sm" aria-label="Move down" disabled={i === list.length - 1} onClick={() => nudge(b.id, 1)}><Icon name="down" size={14} /></button>
                 <button type="button" className="btn sm" aria-label="Duplicate" onClick={() => dup(b.id)}><Icon name="copy" size={14} /></button>
@@ -162,8 +170,8 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
   }
 
   return (
-    <div className="pb">
-      <div className="pb-main">
+    <div className={`pb${drag ? ' is-dragging' : ''}`}>
+      <div className="pb-main" ref={root}>
         <div className="pb-designs">
           <h3 style={{ margin: 0 }}>Page design</h3>
           <p className="small muted">Start from a ready design, then change anything below. Your name, photo and links stay.</p>
@@ -185,9 +193,10 @@ export default function PageBuilder({ profile, links, layout, onChange, url }: {
           )}
         </div>
         <div className="actions" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Page layout</h3>{addMenu("root")}</div>
-        <p className="small muted">Drag blocks by the dots to reorder them, or use the arrows. Put blocks side by side with a Columns block.</p>
+        <p className="small muted">Drag a block by its dots, or press and hold its name, then drop it anywhere. The arrows work too. Put blocks side by side with a Columns block.</p>
         {error && <p className="error" role="alert">{error}</p>}
         {renderList("root")}
+        {drag && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}><Icon name="grip" size={14} /> {drag.label}</div>}
         <details className="pb-style" open>
           <summary className="label" style={{ cursor: 'pointer' }}>STYLE</summary>
           <div className="chips" style={{ margin: '10px 0' }}>{PRESETS.map(([n, p]) => <button key={n} type="button" className="chip" onClick={() => setStyle(p)}><span className="dot" style={{ background: p.bg || '#D5E3F4', marginRight: 6 }} />{n}</button>)}</div>

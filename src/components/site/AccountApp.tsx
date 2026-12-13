@@ -3,13 +3,15 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '../ui/Icon';
 import { CopyButton, Tabs } from '@/tools/shared/fields';
 import QrStudio from '@/tools/qr-design/QrStudio';
-import { DEFAULT_DESIGN, KINDS, MAX_LINKS, THEMES, type Design, type Profile } from '@/lib/link-hub-core';
+import { DEFAULT_DESIGN, KINDS, MAX_LINKS, THEMES, maxValue, type Design, type Profile } from '@/lib/link-hub-core';
+import MapPicker from './MapPicker';
 import { defaultLayout, type Layout } from '@/lib/page-blocks';
 import PageBuilder from './PageBuilder';
 
 type Stats = { views: number; scans: number; clicks: number; days: { day: string; view: number; scan: number; click: number }[]; byLink: Record<string, number> };
 type Page = Profile & { stats: Stats };
-type Row = { id: string; kind: string; value: string };
+type Row = { id: string; kind: string; value: string; label: string };
+const nameOf = (r: { kind: string; label?: string }) => r.label?.trim() || KINDS[r.kind]?.label || r.kind;
 type Member = { id: number; name: string; email: string };
 const THEME_DOT: Record<string, string> = { blue: '#0B6E8A', violet: '#6D4AE0', teal: '#0F8F7E', sunset: '#D9532B' };
 
@@ -104,7 +106,7 @@ function PageCard({ p, origin, onEdit, onDesign }: { p: Page; origin: string; on
 /* ---------- create or edit a page ---------- */
 function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null; origin: string; onBack: () => void; onSaved: (slug: string) => void; onDesign: (slug: string, d: Design) => void }) {
   const [f, setF] = useState({ slug: page?.slug ?? '', name: page?.name ?? '', title: page?.title ?? '', bio: page?.bio ?? '', theme: page?.theme ?? 'blue', qr_mode: page?.qr_mode ?? 'page' });
-  const [rows, setRows] = useState<Row[]>(page ? page.links.map((l) => ({ id: l.id, kind: l.kind, value: l.value })) : [{ id: 'l0', kind: 'whatsapp', value: '' }, { id: 'l1', kind: 'phone', value: '' }, { id: 'l2', kind: 'instagram', value: '' }]);
+  const [rows, setRows] = useState<Row[]>(page ? page.links.map((l) => ({ id: l.id, kind: l.kind, value: l.value, label: l.label ?? '' })) : [{ id: 'l0', kind: 'whatsapp', value: '', label: '' }, { id: 'l1', kind: 'phone', value: '', label: '' }, { id: 'l2', kind: 'instagram', value: '', label: '' }]);
   const [layout, setLayout] = useState<Layout>(page?.layout ?? defaultLayout());
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -137,22 +139,27 @@ function Editor({ page, origin, onBack, onSaved, onDesign }: { page: Page | null
       <div className="label" style={{ margin: '8px 0' }}>Your links</div>
       <div className="list">
         {rows.map((r) => (
-          <div className="linkrow" key={r.id}>
+          <div className="linkitem" key={r.id}>
+          <div className="linkrow">
             <select className="input" aria-label="Link type" value={r.kind} onChange={(e) => setRow(r.id, { kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
-            <input className="input" aria-label={`${KINDS[r.kind].label} value`} placeholder={KINDS[r.kind].placeholder} maxLength={200} value={r.value} onChange={(e) => setRow(r.id, { value: e.target.value })} />
-            <button className="btn sm" aria-label="Remove link" onClick={() => setRows(rows.filter((x) => x.id !== r.id))}><Icon name="x" size={14} /></button>
+            <input className="input" aria-label={`${KINDS[r.kind].label} value`} placeholder={KINDS[r.kind].placeholder} maxLength={maxValue(r.kind)} value={r.value} onChange={(e) => setRow(r.id, { value: e.target.value })} />
+            <button type="button" className="btn sm" aria-label="Remove link" onClick={() => setRows(rows.filter((x) => x.id !== r.id))}><Icon name="x" size={14} /></button>
+          </div>
+          <input className="input linkname" aria-label={`Name shown for ${KINDS[r.kind].label}`} maxLength={40} value={r.label} onChange={(e) => setRow(r.id, { label: e.target.value })}
+            placeholder={r.kind === 'custom' ? 'Your own name, for example "Our menu"' : `Name on your page (optional, for example "${r.kind === 'maps' ? 'Visit our shop' : KINDS[r.kind].label + ' us'}")`} />
+          {r.kind === 'maps' && <MapPicker id={`map-${r.id}`} value={r.value} onPick={(v) => setRow(r.id, { value: v })} />}
           </div>
         ))}
       </div>
-      <div className="actions" style={{ margin: '12px 0' }}><button className="btn sm" disabled={rows.length >= MAX_LINKS} onClick={() => setRows([...rows, { id: freeId(rows), kind: 'website', value: '' }])}><Icon name="plus" size={14} /> Add link</button></div>
+      <div className="actions" style={{ margin: '12px 0' }}><button className="btn sm" disabled={rows.length >= MAX_LINKS} onClick={() => setRows([...rows, { id: freeId(rows), kind: 'website', value: '', label: '' }])}><Icon name="plus" size={14} /> Add link</button></div>
       <div className="field"><label htmlFor="e-qr">When someone scans your QR code</label>
         <select id="e-qr" className="input" value={filled.some((r) => r.id === f.qr_mode) ? f.qr_mode : 'page'} onChange={(e) => set('qr_mode', e.target.value)}>
           <option value="page">Open my page with all links</option>
-          {filled.map((r) => <option key={r.id} value={r.id}>Go straight to {KINDS[r.kind].label} ({r.value.slice(0, 24)})</option>)}
+          {filled.map((r) => <option key={r.id} value={r.id}>Go straight to {nameOf(r)} ({r.value.slice(0, 24)})</option>)}
         </select>
         <span className="small muted">Straight to WhatsApp or a call means one less tap. Every scan is still counted.</span></div>
       <div className="label" style={{ margin: '16px 0 4px' }}>PAGE DESIGN</div>
-      <PageBuilder profile={{ slug: f.slug || 'yourname', name: f.name || 'Your name', title: f.title, bio: f.bio }} links={rows.map((r) => ({ id: r.id, kind: r.kind, value: r.value }))} layout={layout} onChange={setLayout} url={`${origin}/u/${f.slug || 'yourname'}/`} />
+      <PageBuilder profile={{ slug: f.slug || 'yourname', name: f.name || 'Your name', title: f.title, bio: f.bio }} links={rows.map((r) => ({ id: r.id, kind: r.kind, value: r.value, label: r.label.trim() || undefined }))} layout={layout} onChange={setLayout} url={`${origin}/u/${f.slug || 'yourname'}/`} />
       <div className="field" style={{ marginTop: 16 }}><span className="label">Main colour (used when you do not pick colours in the style box)</span><div className="chips">{THEMES.map((t) => <button key={t} className="chip" aria-pressed={f.theme === t} onClick={() => set('theme', t)}><span className="dot" style={{ background: THEME_DOT[t], marginRight: 6 }} />{t}</button>)}</div></div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
@@ -205,6 +212,7 @@ export default function AccountApp({ siteUrl = '' }: { siteUrl?: string }) {
   useEffect(() => { load(); }, [load]);
   async function saveDesign(slug: string, design: Design) {
     const p = pages.find((x) => x.slug === slug); if (!p) return;
+    setPages((list) => list.map((x) => (x.slug === slug ? { ...x, design } : x))); // reopening shows the latest design
     try { await api('/api/member/pages/', 'PUT', { ...p, design }); } catch (e) { setError((e as Error).message); }
   }
   if (member === undefined) return <section className="card lg section narrow muted">Loading your account...</section>;

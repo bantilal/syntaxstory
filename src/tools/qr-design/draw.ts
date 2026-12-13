@@ -2,6 +2,7 @@
 // Every movable part (QR, texts, badge, picture) is drawn through `part()`, which applies the person's
 // own move and resize, and records the part's box so the preview can be dragged with a mouse or finger.
 import { SCREEN, TEMPLATES, type Design, type Part } from '@/lib/link-hub-core';
+import { keepInside } from '@/lib/drag';
 
 export type Matrix = { size: number; get: (r: number, c: number) => number };
 /** One part's box on the canvas, in canvas pixels. 'photo' is the picture (dragging it pans the picture). */
@@ -42,8 +43,10 @@ function part(ctx: CanvasRenderingContext2D, key: Part, x: number, y: number, w:
   const p = D.pos[key];
   ctx.save();
   if (p) {
-    const cx = x + w / 2, cy = y + h / 2;
-    ctx.translate(cx + p.x * W, cy + p.y * H); ctx.scale(p.s, p.s); ctx.translate(-cx, -cy);
+    const cx = x + w / 2, cy = y + h / 2, base = ctx.getTransform(); // some designs already draw inside a margin
+    // A moved or enlarged part never leaves the card.
+    const dx = keepInside(p.x, (base.e + cx - (w * p.s) / 2) / W, (w * p.s) / W), dy = keepInside(p.y, (base.f + cy - (h * p.s) / 2) / H, (h * p.s) / H);
+    ctx.translate(cx + dx * W, cy + dy * H); ctx.scale(p.s, p.s); ctx.translate(-cx, -cy);
   }
   draw();
   record(ctx, key, x, y, w, h);

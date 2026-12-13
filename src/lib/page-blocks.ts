@@ -136,7 +136,12 @@ function cleanBlock(raw: unknown, ctx: Ctx, inColumn: boolean): Block | { error:
     case 'text': return { ...c, type, text: txt(o.text, 800), align };
     case 'links': return { ...c, type, style: pick(o.style, ['list', 'buttons', 'icons'], 'list') };
     case 'link': return ctx.linkIds.has(String(o.ref)) ? { ...c, type, ref: String(o.ref) } : null;
-    case 'button': { const url = txt(o.url, 300); return linkHref('website', url) ? { ...c, type, label: txt(o.label, 40) || 'Open', url } : null; }
+    case 'button': {
+      const url = txt(o.url, 300), label = txt(o.label, 40) || 'Open';
+      // Old: a button without a valid address was dropped silently, so the person's text vanished on save.
+      if (url && !linkHref('website', url)) return { error: `Check the address of the button "${label}".` };
+      return { ...c, type, label, url };
+    }
     case 'actions': case 'qr': case 'divider': return { ...c, type };
     case 'space': return { ...c, type, size: pick(o.size, PAD, 'm') };
     case 'columns': {

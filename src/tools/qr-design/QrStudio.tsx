@@ -1,5 +1,5 @@
 'use client';
-// QR template studio. Simple steps (size, template, text, colours, photo) on the left, and a live
+// QR template studio. Three steps (design, details, optional style) on the left, and a live
 // preview on the right where every part can be dragged and resized with a mouse, a finger or the keyboard.
 // The picture stays on the device; only the design settings and a history entry (details, no picture) are saved.
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { Tabs, download } from '../shared/fields';
 import { decodeImage } from '../shared/image';
 import { cleanDesign, DEFAULT_DESIGN, FONTS, LAYOUTS, READY, SCREEN, TEMPLATES, type Design, type Part, type TextField } from '@/lib/link-hub-core';
 import { drawDesign, pxSize, type Box, type Matrix } from './draw';
+import { keepInside } from '@/lib/drag';
 import { saveHistory } from './history';
 
 const PRESETS: [string, Partial<Design>][] = [
@@ -18,10 +19,13 @@ const PRESETS: [string, Partial<Design>][] = [
 const NAMES: Record<Box['key'], string> = { qr: 'QR code', headline: 'Big heading', sub: 'Small line', shop: 'Shop name', cta: 'Text near the QR', badge: 'Round badge', photo: 'Picture', tagline: 'Tagline', logo: 'Logo', contact: 'Website and phone', features: 'Feature band' };
 /** Example text for the business designs, filled in only when the boxes are empty, so the preview looks complete. */
 const SAMPLE: Partial<Design> = { tagline: 'Quality you can trust', website: 'yourwebsite.com', phone: '+91 98765 43210', features: 'Fast service | Best prices | Trusted by many' };
+/** The 3 feature boxes, keeping the spaces the person is typing. */
+// Only the spaces around each | separator are removed, never ones typed at the very start or end.
+const featureList = (v: string) => [...v.split('|').map((x, i, all) => x.slice(i > 0 && x.startsWith(' ') ? 1 : 0, i < all.length - 1 && x.endsWith(' ') ? -1 : undefined)), '', '', ''].slice(0, 3);
 const fillSample = (d: Design, layout: string): Partial<Design> => (LAYOUTS[layout]?.fields.includes('website') && !d.tagline && !d.website && !d.phone && !d.features ? { ...SAMPLE, shop: d.shop || 'Your Brand' } : {});
 type Out = 'png' | 'jpg' | 'webp' | 'pdf';
-type Tab = 'size' | 'template' | 'text' | 'colour' | 'photo';
-type Drag = { key: Box['key']; mode: 'move' | 'resize'; px: number; py: number; start: { x: number; y: number; s: number }; cx: number; cy: number; dist: number; id: number };
+type Tab = 'design' | 'details' | 'style';
+type Drag = { box: { x: number; y: number; w: number; h: number }; key: Box['key']; mode: 'move' | 'resize'; px: number; py: number; start: { x: number; y: number; s: number }; cx: number; cy: number; dist: number; id: number };
 const THUMB = 150;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -41,28 +45,27 @@ function Thumb({ layout, d, matrix, img, logo, on, pick, label, note }: { layout
     </button>
   );
 }
-/** A tiny box with the shape of a size, so people see portrait, square or wide at a glance. */
-function Shape({ k }: { k: string }) {
-  const t = TEMPLATES[k], r = t.w / t.h, w = r >= 1 ? 22 : Math.max(8, 22 * r), h = r >= 1 ? Math.max(8, 22 / r) : 22;
-  return <span className="size-shape" aria-hidden="true"><i style={{ width: w, height: h }} /></span>;
-}
-
 /** Template studio: pick a size and template, edit text, colours and picture, move things on the preview, download. */
 export default function QrStudio({ url, initial, onChange, demo = false, title = '' }: { url: string; initial?: Design; onChange?: (d: Design) => void; demo?: boolean; title?: string }) {
   const [d, setD] = useState<Design>(() => cleanDesign(initial ?? DEFAULT_DESIGN)), [img, setImg] = useState<ImageBitmap | null>(null), [logo, setLogo] = useState<ImageBitmap | null>(null), [matrix, setMatrix] = useState<Matrix | null>(null);
-  const [tab, setTab] = useState<Tab>('size'), [out, setOut] = useState<Out>('png'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [note, setNote] = useState('');
+  const [tab, setTab] = useState<Tab>('design'), [out, setOut] = useState<Out>('png'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [note, setNote] = useState('');
   const [boxes, setBoxes] = useState<Box[]>([]), [sel, setSel] = useState<Box['key'] | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), first = useRef(true), drag = useRef<Drag | null>(null);
   // Raw text is kept while typing, so spaces work. Only the saved copy is cleaned.
   const set = (p: Partial<Design>) => setD((x) => ({ ...x, ...p }));
   const t = TEMPLATES[d.template], size = pxSize(d.template), moved = Object.keys(d.pos).length > 0 || d.photo.x !== 0 || d.photo.y !== 0 || d.photo.z !== 1;
 
+  const unsaved = useRef<Design | null>(null), saver = useRef(onChange);
+  saver.current = onChange;
   useEffect(() => { // save quietly after the person stops changing things
     if (first.current) { first.current = false; return; }
     if (!onChange) return;
-    const id = setTimeout(() => onChange(cleanDesign(d)), 700);
+    unsaved.current = d;
+    const id = setTimeout(() => { unsaved.current = null; onChange(cleanDesign(d)); }, 700);
     return () => clearTimeout(id);
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pressing "Done" straight after a change must not lose it.
+  useEffect(() => () => { if (unsaved.current) saver.current?.(cleanDesign(unsaved.current)); unsaved.current = null; }, []);
   useEffect(() => {
     let live = true;
     import('qrcode').then(({ default: Q }) => { const q = Q.create(url, { errorCorrectionLevel: 'Q' }); if (live) { setMatrix({ size: q.modules.size, get: (r, c) => q.modules.get(r, c) as number }); setError(''); } }).catch(() => setError('This link is too long for a QR code.'));
@@ -110,6 +113,11 @@ export default function QrStudio({ url, initial, onChange, demo = false, title =
   /* ---------- moving and resizing on the preview ---------- */
   const current = (key: Box['key']) => (key === 'photo' ? { x: d.photo.x, y: d.photo.y, s: d.photo.z } : d.pos[key as Part] ?? { x: 0, y: 0, s: 1 });
   function apply(key: Box['key'], v: { x: number; y: number; s: number }) {
+    const c = canvas.current, box = boxes.find((b) => b.key === key);
+    if (c && box && key !== 'photo') { // a move stops at the edge of the card
+      const now = current(key);
+      v = { ...v, x: now.x + keepInside(v.x - now.x, box.x / c.width, box.w / c.width), y: now.y + keepInside(v.y - now.y, box.y / c.height, box.h / c.height) };
+    }
     if (key === 'photo') set({ photo: { x: clamp(v.x, -1, 1), y: clamp(v.y, -1, 1), z: clamp(v.s, 1, 4) } });
     else setD((x) => ({ ...x, pos: { ...x.pos, [key]: { x: clamp(v.x, -0.9, 0.9), y: clamp(v.y, -0.9, 0.9), s: clamp(v.s, key === 'qr' ? 0.6 : 0.3, 3) } } }));
   }
@@ -131,7 +139,7 @@ export default function QrStudio({ url, initial, onChange, demo = false, title =
     e.preventDefault(); e.stopPropagation();
     setSel(hit.key);
     const cx = (hit.x + hit.w / 2) / c.width, cy = (hit.y + hit.h / 2) / c.height;
-    drag.current = { key: hit.key, mode, px, py, start: current(hit.key), cx, cy, dist: Math.max(0.01, Math.hypot(px - cx, py - cy)), id: e.pointerId };
+    drag.current = { box: { x: hit.x / c.width, y: hit.y / c.height, w: hit.w / c.width, h: hit.h / c.height }, key: hit.key, mode, px, py, start: current(hit.key), cx, cy, dist: Math.max(0.01, Math.hypot(px - cx, py - cy)), id: e.pointerId };
     stage.current!.setPointerCapture(e.pointerId);
   }
   function move(e: React.PointerEvent) {
@@ -139,8 +147,9 @@ export default function QrStudio({ url, initial, onChange, demo = false, title =
     const { px, py } = at(e), s = g.start;
     if (g.mode === 'resize') { apply(g.key, { ...s, s: s.s * (Math.hypot(px - g.cx, py - g.cy) / g.dist) }); return; }
     // The picture pans inside its box; everything else moves on the page.
-    if (g.key === 'photo') apply('photo', { ...s, x: s.x + (px - g.px) * 3, y: s.y + (py - g.py) * 3 });
-    else apply(g.key, { ...s, x: s.x + (px - g.px), y: s.y + (py - g.py) });
+    if (g.key === 'photo') { apply('photo', { ...s, x: s.x + (px - g.px) * 3, y: s.y + (py - g.py) * 3 }); return; }
+    const x = s.x + keepInside(px - g.px, g.box.x, g.box.w), y = s.y + keepInside(py - g.py, g.box.y, g.box.h);
+    setD((v) => ({ ...v, pos: { ...v.pos, [g.key as Part]: { x: clamp(x, -0.9, 0.9), y: clamp(y, -0.9, 0.9), s: s.s } } }));
   }
   function up(e: React.PointerEvent) { if (drag.current?.id === e.pointerId) drag.current = null; }
   function keys(e: React.KeyboardEvent) {
@@ -160,92 +169,90 @@ export default function QrStudio({ url, initial, onChange, demo = false, title =
   const text = (id: string, label: string, key: TextField, max: number, hint?: string, placeholder?: string) => (
     <div className="field"><label htmlFor={id}>{label}</label><input id={id} className="input" maxLength={max} placeholder={placeholder} value={d[key]} onChange={(e) => set({ [key]: e.target.value })} />{hint && <span className="small muted">{hint}</span>}</div>
   );
-  const sizes = (screen: boolean) => Object.entries(TEMPLATES).filter(([k]) => SCREEN.has(k) === screen).map(([k, v]) => (
-    <button type="button" key={k} className="size-card" aria-pressed={d.template === k} onClick={() => set({ template: k, pos: {} })}><Shape k={k} /><b>{v.label}</b><span className="small muted">{v.mm}</span></button>
-  ));
+  const fields = LAYOUTS[d.layout].fields, rich = fields.includes('website'); // rich designs also show a logo
+  const sizes = (screen: boolean) => Object.entries(TEMPLATES).filter(([k]) => SCREEN.has(k) === screen).map(([k, v]) => <option key={k} value={k}>{v.label} ({v.mm})</option>);
+  const next = (to: Tab, label: string) => <button type="button" className="btn sm primary studio-next" onClick={() => setTab(to)}>Next: {label} <Icon name="right" size={14} /></button>;
   return (
     <div className="studio">
       <div className="studio-controls">
-        <Tabs value={tab} onChange={setTab} options={[['size', '1 Size'], ['template', '2 Design'], ['text', '3 Text'], ['colour', '4 Colours'], ['photo', '5 Logo & photo']]} />
+        <Tabs value={tab} onChange={setTab} options={[['design', '1 Design'], ['details', '2 Your details'], ['style', '3 Style (optional)']]} />
         <div style={{ marginTop: 16 }}>
-          {tab === 'size' && (
+          {tab === 'design' && (
             <>
-              <div className="field"><span className="label">For printing</span><div className="size-grid">{sizes(false)}</div></div>
-              <div className="field"><span className="label">For phone and social media</span><div className="size-grid">{sizes(true)}</div></div>
-              <button type="button" className="btn sm primary" onClick={() => setTab('template')}>Next: design <Icon name="right" size={14} /></button>
-            </>
-          )}
-          {tab === 'template' && (
-            <>
-              <div className="field"><span className="label">Ready designs</span>
+              <div className="field"><label htmlFor="st-size">Size</label>
+                <select id="st-size" className="input" value={d.template} onChange={(e) => set({ template: e.target.value, pos: {} })}>
+                  <optgroup label="For printing">{sizes(false)}</optgroup><optgroup label="For phone and social media">{sizes(true)}</optgroup>
+                </select></div>
+              <div className="field"><span className="label">Tap a design</span>
                 <div className="layout-grid">{READY.map((r) => <Thumb key={r.name} layout={r.d.layout!} d={{ ...d, ...r.d }} matrix={matrix} img={img} logo={logo} label={r.name} note={LAYOUTS[r.d.layout!].label}
                   on={d.layout === r.d.layout && d.bg === r.d.bg && d.accent === r.d.accent} pick={() => chooseLayout(r.d.layout!, r.d)} />)}</div></div>
-              <div className="field"><span className="label">Or a template in your colours</span>
-                <div className="layout-grid">{Object.keys(LAYOUTS).map((k) => <Thumb key={k} layout={k} d={d} matrix={matrix} img={img} logo={logo} on={d.layout === k} pick={() => chooseLayout(k)} />)}</div>
-                <p className="small muted">Every design fits the size you picked. Changing it puts every part back in its place; your text stays.</p></div>
+              {next('details', 'your details')}
             </>
           )}
-          {tab === 'text' && (
+          {tab === 'details' && (
             <>
-              <p className="small muted">Boxes for the <b>{LAYOUTS[d.layout].label}</b> design. Leave a box empty to hide it.</p>
-              {LAYOUTS[d.layout].fields.includes('shop') && text('st-shop', 'Shop or brand name', 'shop', 50, undefined, 'NumSkillz')}
-              {LAYOUTS[d.layout].fields.includes('tagline') && text('st-tag', 'Tagline under the name', 'tagline', 50, undefined, 'Learn • Practice • Grow')}
+              <p className="small muted">Fill what you want to show. Empty boxes stay hidden. Then press Download.</p>
+              {fields.includes('shop') && text('st-shop', 'Shop or brand name', 'shop', 50, undefined, 'NumSkillz')}
+              {fields.includes('tagline') && text('st-tag', 'Tagline under the name', 'tagline', 50, undefined, 'Learn • Practice • Grow')}
               {text('st-h', 'Big heading', 'headline', 60, 'Short works best, for example "Scan to order".')}
               {text('st-s', 'Small line', 'sub', 90)}
-              {text('st-c', LAYOUTS[d.layout].fields.includes('website') ? 'Button under the QR' : 'Text near the QR', 'cta', 40, undefined, 'Scan me')}
-              {LAYOUTS[d.layout].fields.includes('website') && <div className="pair">{text('st-web', 'Website', 'website', 60, undefined, 'www.yourshop.in')}{text('st-ph', 'Phone or WhatsApp', 'phone', 30, undefined, '+91 98765 43210')}</div>}
-              {LAYOUTS[d.layout].fields.includes('features') && (
+              {text('st-c', rich ? 'Button under the QR' : 'Text near the QR', 'cta', 40, undefined, 'Scan me')}
+              {rich && <div className="pair">{text('st-web', 'Website', 'website', 60, undefined, 'www.yourshop.in')}{text('st-ph', 'Phone or WhatsApp', 'phone', 30, undefined, '+91 98765 43210')}</div>}
+              {fields.includes('features') && (
                 <div className="field"><span className="label">Feature band (up to 3)</span>
-                  <div className="feat3">{[0, 1, 2].map((i) => { const list = [...d.features.split('|').map((x) => x.trim()), '', '', ''].slice(0, 3); return (
+                  <div className="feat3">{[0, 1, 2].map((i) => { const list = featureList(d.features); return (
                     <input key={i} className="input" aria-label={`Feature ${i + 1}`} maxLength={36} placeholder={['Online courses', 'Skill development', 'Better career'][i]} value={list[i]}
-                      onChange={(e) => { list[i] = e.target.value.replace(/\|/g, ''); set({ features: list.join(' | ').replace(/(\s\|\s)+$/, '') }); }} />); })}</div></div>
+                      onChange={(e) => { list[i] = e.target.value.replace(/\|/g, ''); set({ features: list.some(Boolean) ? list.join(' | ') : '' }); }} />); })}</div></div>
               )}
-              <div className="field"><span className="label">Lettering</span><Tabs value={d.font} onChange={(v) => set({ font: v })} options={Object.entries(FONTS) as [string, string][]} /></div>
+              {rich && <div className="field"><span className="label">Logo</span>
+                <div className="actions">
+                  <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" size={16} /> {logo ? 'Change logo' : 'Add logo'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])], 'logo'); e.target.value = ''; }} /></label>
+                  {logo && <button type="button" className="btn sm" onClick={() => setLogo(null)}>Remove</button>}
+                </div>
+                <p className="small muted">Without a logo, the first letter of your shop name is shown.</p>
+              </div>}
+              {!rich && <div className="field"><span className="label">Your shop or product picture <span className="muted small">(optional)</span></span>
+                <div className="actions">
+                  <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" size={16} /> {img ? 'Change picture' : 'Add picture'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+                  {img && <button type="button" className="btn sm" onClick={() => { setImg(null); setSel(null); }}>Remove</button>}
+                </div>
+                <p className="small muted">The picture stays on your device: it is never uploaded or saved.</p>
+              </div>}
+              {next('style', 'colours (optional)')}
             </>
           )}
-          {tab === 'colour' && (
-            <div className="field"><span className="label">Colour sets</span>
-              <div className="chips">{PRESETS.map(([n, p]) => <button type="button" key={n} className="chip" aria-pressed={d.bg === p.bg && d.accent === p.accent} onClick={() => set(p)}><span className="dot" style={{ background: p.bg, boxShadow: `inset -6px 0 0 ${p.accent}`, marginRight: 6 }} />{n}</button>)}</div>
-              <div className="pair" style={{ marginTop: 12 }}>
+          {tab === 'style' && (
+            <>
+              <div className="field"><span className="label">Colour sets</span>
+                <div className="chips">{PRESETS.map(([n, p]) => <button type="button" key={n} className="chip" aria-pressed={d.bg === p.bg && d.accent === p.accent} onClick={() => set(p)}><span className="dot" style={{ background: p.bg, boxShadow: `inset -6px 0 0 ${p.accent}`, marginRight: 6 }} />{n}</button>)}</div></div>
+              <div className="pair">
                 {(['bg', 'accent', 'text'] as const).map((k) => <div key={k} className="field"><label htmlFor={`sc-${k}`}>{k === 'bg' ? 'Background' : k === 'accent' ? 'Accent' : 'Text'}</label><input id={`sc-${k}`} type="color" className="input" value={d[k]} onChange={(e) => set({ [k]: e.target.value })} /></div>)}
                 <div className="field"><span className="label">QR style</span><Tabs value={d.style} onChange={(v) => set({ style: v })} options={[['square', 'Square'], ['dots', 'Dots']]} /></div>
               </div>
-              <p className="small muted">The QR card is always white with a dark code, so scanning stays reliable.</p>
-            </div>
-          )}
-          {tab === 'photo' && (
-            <>
-            <div className="field"><span className="label">Logo <span className="muted small">(Business card, Wave)</span></span>
-              <div className="actions">
-                <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" size={16} /> {logo ? 'Change logo' : 'Add logo'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])], 'logo'); e.target.value = ''; }} /></label>
-                {logo && <button type="button" className="btn sm" onClick={() => setLogo(null)}>Remove</button>}
+              <div className="field"><span className="label">Lettering</span><Tabs value={d.font} onChange={(v) => set({ font: v })} options={Object.entries(FONTS) as [string, string][]} /></div>
+              <div className="field"><span className="label">Background picture <span className="muted small">(optional)</span></span>
+                <div className="actions">
+                  <label className="btn sm" style={{ cursor: 'pointer' }}><Icon name="upload" size={14} /> {img ? 'Change picture' : 'Add picture'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+                  {img && <button type="button" className="btn sm" onClick={() => { setImg(null); setSel(null); }}>Remove</button>}
+                </div>
+                {img && (
+                  <>
+                    <div className="field" style={{ marginTop: 14 }}><span className="label">Where the picture goes</span>
+                      <Tabs value={d.photoBg ? 'bg' : 'box'} onChange={(v) => set({ photoBg: v === 'bg' })} options={[['box', 'In the template'], ['bg', 'Full background']]} /></div>
+                    {d.photoBg && <div className="field"><label htmlFor="st-shade">Colour shade over the picture: {Math.round(d.shade * 100)}%</label>
+                      <input id="st-shade" type="range" min={0} max={90} value={Math.round(d.shade * 100)} onChange={(e) => set({ shade: Number(e.target.value) / 100 })} /></div>}
+                    <div className="field"><label htmlFor="st-zoom">Picture zoom: {Math.round(d.photo.z * 100)}%</label>
+                      <input id="st-zoom" type="range" min={100} max={400} value={Math.round(d.photo.z * 100)} onChange={(e) => set({ photo: { ...d.photo, z: Number(e.target.value) / 100 } })} /></div>
+                    <button type="button" className="btn sm" onClick={() => reset('photo')}>Centre the picture</button>
+                  </>
+                )}
               </div>
-              <p className="small muted">Without a logo, the first letter of your shop name is shown.</p>
-            </div>
-            <div className="field"><span className="label">Your shop or product picture</span>
-              <div className="actions">
-                <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" size={16} /> {img ? 'Change picture' : 'Add picture'}<input type="file" className="sr-only" accept="image/*" onChange={(e) => { pick([...(e.target.files || [])]); e.target.value = ''; }} /></label>
-                {img && <button type="button" className="btn sm" onClick={() => { setImg(null); setSel(null); }}>Remove</button>}
-              </div>
-              {img && (
-                <>
-                  <div className="field" style={{ marginTop: 14 }}><span className="label">Where the picture goes</span>
-                    <Tabs value={d.photoBg ? 'bg' : 'box'} onChange={(v) => set({ photoBg: v === 'bg' })} options={[['box', 'In the template'], ['bg', 'Full background']]} /></div>
-                  {d.photoBg && <div className="field"><label htmlFor="st-shade">Colour shade over the picture: {Math.round(d.shade * 100)}%</label>
-                    <input id="st-shade" type="range" min={0} max={90} value={Math.round(d.shade * 100)} onChange={(e) => set({ shade: Number(e.target.value) / 100 })} />
-                    <span className="small muted">More shade makes the text easier to read.</span></div>}
-                  <div className="field"><label htmlFor="st-zoom">Picture zoom: {Math.round(d.photo.z * 100)}%</label>
-                    <input id="st-zoom" type="range" min={100} max={400} value={Math.round(d.photo.z * 100)} onChange={(e) => set({ photo: { ...d.photo, z: Number(e.target.value) / 100 } })} /></div>
-                  <button type="button" className="btn sm" onClick={() => reset('photo')}>Centre the picture</button>
-                  <p className="small muted">Drag the picture on the preview to choose which part shows.</p>
-                </>
-              )}
-              <p className="small muted">JPG, PNG, WebP, GIF, BMP and more. The picture stays on your device: it is never uploaded or saved.</p>
-            </div>
+              <div className="field"><span className="label">More templates, in your colours</span>
+                <div className="layout-grid">{Object.keys(LAYOUTS).map((k) => <Thumb key={k} layout={k} d={d} matrix={matrix} img={img} logo={logo} on={d.layout === k} pick={() => chooseLayout(k)} />)}</div></div>
             </>
           )}
         </div>
-        <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => { setD({ ...DEFAULT_DESIGN, template: d.template }); setImg(null); setLogo(null); setSel(null); }}>Start over</button>
+        <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => { setD({ ...DEFAULT_DESIGN, template: d.template }); setImg(null); setLogo(null); setSel(null); setTab('design'); }}>Start over</button>
       </div>
       <div className="studio-preview">
         <div className="paper">

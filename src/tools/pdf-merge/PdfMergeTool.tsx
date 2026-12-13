@@ -1,12 +1,14 @@
 'use client';
 import { useRef, useState } from 'react';
 import Icon from '@/components/ui/Icon';
+import { useHoldDrag } from '@/components/site/useHoldDrag';
 import { Dropzone, download } from '../shared/fields';
 
 type Item = { id: number; name: string; pages: number; data: ArrayBuffer };
 export default function PdfMergeTool() {
   const [items, setItems] = useState<Item[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const drag = useRef<number | null>(null), next = useRef(1);
+  const next = useRef(1);
+  const { root, drag, start } = useHoldDrag((id, zone) => move(items.findIndex((x) => String(x.id) === id), Number(zone)));
   async function add(files: File[]) {
     setError('');
     const { pageCount } = await import('./merge'); // pdf-lib loads only when needed
@@ -30,19 +32,20 @@ export default function PdfMergeTool() {
   }
   return (
     <section className="card lg section narrow">
+      {drag && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}>{drag.label}</div>}
       <Dropzone accept="application/pdf" multiple onFiles={add} title="Add PDF files" hint="or drop them here" />
       {items.length > 0 && <div className="label" style={{ margin: '16px 0 8px' }}>Order (drag to change)</div>}
-      <ol className="well list" style={{ listStyle: 'none', padding: 12, margin: 0, display: items.length ? 'grid' : 'none' }}>
+      <div ref={root}><ol className="well list" style={{ listStyle: 'none', padding: 12, margin: 0, display: items.length ? 'grid' : 'none' }}>
         {items.map((it, i) => (
-          <li key={it.id} className="filerow" draggable onDragStart={() => { drag.current = i; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (drag.current !== null) move(drag.current, i); drag.current = null; }}>
-            <span className="go" style={{ cursor: 'grab' }}><Icon name="grip" size={14} /></span><b>{i + 1}</b>
+          <li key={it.id} className="filerow" data-zone={i} data-dragging={drag?.id === String(it.id) || undefined} data-over={drag?.over === String(i) || undefined}>
+            <span className="go drag-handle" data-grip onPointerDown={(e) => start(e, String(it.id), it.name)}><Icon name="grip" size={14} /></span><b>{i + 1}</b>
             <span className="grow"><b>{it.name}</b><br /><span className="small muted">{it.pages} {it.pages === 1 ? 'page' : 'pages'}</span></span>
             <button className="btn sm" aria-label={`Move ${it.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}><Icon name="up" size={14} /></button>
             <button className="btn sm" aria-label={`Move ${it.name} down`} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}><Icon name="down" size={14} /></button>
             <button className="btn sm" aria-label={`Remove ${it.name}`} onClick={() => setItems(items.filter((x) => x.id !== it.id))}><Icon name="x" size={14} /></button>
           </li>
         ))}
-      </ol>
+      </ol></div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions" style={{ justifyContent: 'space-between', marginTop: 16 }}>
         <span className="small muted">{items.reduce((n, i) => n + i.pages, 0)} pages total</span>

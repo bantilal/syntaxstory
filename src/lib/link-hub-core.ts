@@ -1,6 +1,7 @@
 // Link hub: one public page that lists a person's contact and social links.
 // The address of each link is built here from a short value, so no one can store a script link.
 import { cleanLayout, defaultLayout, type Layout } from './page-blocks';
+import { mapHref } from './map-location';
 export const KINDS: Record<string, { label: string; placeholder: string; icon: string }> = {
   whatsapp: { label: 'WhatsApp', placeholder: '919876543210', icon: 'bell' }, phone: { label: 'Call', placeholder: '+91 98765 43210', icon: 'phone' },
   email: { label: 'Email', placeholder: 'name@example.com', icon: 'mail' }, instagram: { label: 'Instagram', placeholder: 'username', icon: 'image' },
@@ -8,7 +9,8 @@ export const KINDS: Record<string, { label: string; placeholder: string; icon: s
   linkedin: { label: 'LinkedIn', placeholder: 'username', icon: 'users' }, youtube: { label: 'YouTube', placeholder: 'channel handle', icon: 'megaphone' },
   telegram: { label: 'Telegram', placeholder: 'username', icon: 'share' }, x: { label: 'X (Twitter)', placeholder: 'username', icon: 'text' },
   github: { label: 'GitHub', placeholder: 'username', icon: 'file' }, website: { label: 'Website', placeholder: 'example.com', icon: 'link' },
-  maps: { label: 'Location', placeholder: 'Shop address or place name', icon: 'home' },
+  maps: { label: 'Location', placeholder: 'Map link, latitude, longitude or address', icon: 'home' },
+  custom: { label: 'Custom link', placeholder: 'yourshop.com/menu', icon: 'link2' },
   tiktok: { label: 'TikTok', placeholder: 'username', icon: 'megaphone' }, pinterest: { label: 'Pinterest', placeholder: 'username', icon: 'image' },
   threads: { label: 'Threads', placeholder: 'username', icon: 'text' },
 };
@@ -96,10 +98,12 @@ export type Profile = { slug: string; name: string; title: string; bio: string; 
 
 const handle = (v: string, host: RegExp) => v.trim().replace(/^@/, '').replace(new RegExp(`^https?://(www\\.)?${host.source}/`, 'i'), '').replace(/\/+$/, '');
 const HANDLE = /^[\w.\-/]{1,80}$/;
+/** Map links are long, so they get more room than the other values. */
+export const maxValue = (kind: string) => (kind === 'maps' ? 600 : 200);
 /** Returns the safe address for a link, or null if the value is not valid. */
 export function linkHref(kind: string, raw: string): string | null {
   const v = raw.trim();
-  if (!v || v.length > 200) return null;
+  if (!v || v.length > maxValue(kind)) return null;
   const digits = v.replace(/[^\d]/g, '');
   switch (kind) {
     case 'whatsapp': return digits.length >= 7 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
@@ -116,10 +120,11 @@ export function linkHref(kind: string, raw: string): string | null {
     case 'pinterest': { const h = handle(v, /pinterest\.com/); return HANDLE.test(h) ? `https://pinterest.com/${h}` : null; }
     case 'threads': { const h = handle(v, /threads\.net/).replace(/^@/, ''); return HANDLE.test(h) ? `https://www.threads.net/@${h}` : null; }
     case 'github': { const h = handle(v, /github\.com/); return HANDLE.test(h) ? `https://github.com/${h}` : null; }
-    case 'website': {
+    case 'custom': case 'website': {
       try { const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.toString() : null; } catch { return null; }
     }
-    case 'maps': return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}`;
+    // Old: every value was searched as text, so a pasted map link or coordinates did not open the exact spot.
+    case 'maps': return mapHref(v);
     default: return null;
   }
 }
@@ -138,10 +143,12 @@ export function cleanProfile(i: Input): { value: Omit<Profile, 'views'> } | { er
     if (!value) continue;
     if (!KINDS[kind]) return { error: 'Unknown link type.' };
     if (!linkHref(kind, value)) return { error: `Check the ${KINDS[kind].label} value.` };
+    const label = String(l.label ?? '').trim().slice(0, 40) || undefined;
+    if (kind === 'custom' && !label) return { error: 'Type a name for your custom link.' };
     // Keep a link's id when it is sent back, so its tap count stays with it.
     let id = typeof l.id === 'string' && /^l\d{1,2}$/.test(l.id) && !links.some((x) => x.id === l.id) ? l.id : `l${n}`;
     for (let k = 20; links.some((x) => x.id === id); k++) id = `l${k}`;
-    links.push({ id, kind, value, label: String(l.label ?? '').trim().slice(0, 40) || undefined });
+    links.push({ id, kind, value, label });
   }
   if (!links.length) return { error: 'Add at least one link.' };
   const qr_mode = links.some((l) => l.id === i.qr_mode) ? String(i.qr_mode) : 'page';
