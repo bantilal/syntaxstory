@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>QuickToolBox</title>
+  <link rel="stylesheet" href="app.css">
+  <style>
+    /* Opening animation: shown once at start, while the app loads. */
+    #splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#6d4aff,#4f7cff);transition:opacity .3s}
+    #splash.gone{opacity:0;pointer-events:none}
+    #splash svg{width:130px;height:130px;overflow:visible}
+    #splash path{animation:snap .6s cubic-bezier(.3,1.5,.5,1) both}
+    #splash path:nth-child(1){--x:-28px;--y:-28px;animation-delay:.1s}
+    #splash path:nth-child(2){--x:28px;--y:-28px;animation-delay:.18s}
+    #splash path:nth-child(3){--x:-28px;--y:28px;animation-delay:.26s}
+    #splash path:nth-child(4){--x:36px;--y:36px;animation-delay:.48s}
+    #splash h2{margin:26px 0 0;font:800 30px "Plus Jakarta Sans",system-ui,sans-serif;color:#fff;animation:up .45s .8s ease both}
+    #splash p{margin:6px 0 0;font:600 14px Inter,system-ui,sans-serif;opacity:.85;animation:up .45s .92s ease both}
+    @keyframes snap{from{opacity:0;transform:translate(var(--x),var(--y))}to{opacity:1;transform:none}}
+    @keyframes up{from{opacity:0;transform:translateY(16px)}}
+    /* On the phone Android has already shown the tiles snapping in, so here they stay still. */
+    .native #splash path{animation:none}
+    @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+  </style>
+</head>
+<body>
+  <script>if (window.Capacitor && window.Capacitor.isNativePlatform()) document.documentElement.classList.add('native');</script>
+  <div id="splash">
+    <svg viewBox="30 30 51 51" aria-hidden="true">
+      <path fill="#fff" d="M48 33H48A4 4 0 0 1 52 37V48A4 4 0 0 1 48 52H37A4 4 0 0 1 33 48V48A15 15 0 0 1 48 33Z"/>
+      <path fill="#fff" d="M60 33H60A15 15 0 0 1 75 48V48A4 4 0 0 1 71 52H60A4 4 0 0 1 56 48V37A4 4 0 0 1 60 33Z"/>
+      <path fill="#fff" d="M37 56H48A4 4 0 0 1 52 60V71A4 4 0 0 1 48 75H48A15 15 0 0 1 33 60V60A4 4 0 0 1 37 56Z"/>
+      <path fill="#fbbf24" d="M68 59H73A5 5 0 0 1 78 64V71A7 7 0 0 1 71 78H64A5 5 0 0 1 59 73V68A9 9 0 0 1 68 59Z"/>
+    </svg>
+    <h2>QuickToolBox</h2>
+    <p>by NumSkillz</p>
+  </div>
+  <div id="root"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

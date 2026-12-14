@@ -1,0 +1,6 @@
+{
+  "appId": "in.numskillz.quicktoolbox",
+  "appName": "QuickToolBox",
+  "webDir": "www",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
