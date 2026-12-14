@@ -69,6 +69,14 @@ export default async function Ads() {
         </details>
       </section>
 
+      <form action={saveAdsConfig} className="card section">
+        <h3>Bottom moving strip</h3>
+        <p className="small muted">Popular tools and NumSkillz run along the bottom of the site. Add up to 6 adverts of your own, one per line, as: Text shown | https://address. Do not put Google AdSense code here; Google does not allow its ads in a moving bar.</p>
+        <label className="toggle-row"><span>Show the strip</span><input type="checkbox" className="toggle" name="float_banner" defaultChecked={s.float_banner === '1'} /></label>
+        <textarea className="code" name="float_promos" rows={4} defaultValue={s.float_promos} placeholder="My shop offer | https://example.com/offer" aria-label="Strip adverts" />
+        <div className="actions"><button className="btn primary">Save</button><button type="reset" className="btn">Cancel</button></div>
+      </form>
+
       <div className="grid-two section">
         <form action={saveAdsConfig} className="card">
           <h3>ads.txt</h3>

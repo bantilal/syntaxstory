@@ -3,6 +3,9 @@ import SiteFooter from '@/components/layout/SiteFooter';
 import ConsentBanner from '@/components/site/ConsentBanner';
 import AdSlot from '@/components/site/AdSlot';
 import PageView from '@/components/site/PageView';
+import FloatingStrip from '@/components/site/FloatingStrip';
+import FooterAd from '@/components/site/FooterAd';
+import { stripItems } from '@/lib/float-promos';
 import { getCategories, getTools, toolPath } from '@/collections/queries';
 import { toneOf } from '@/lib/tone';
 import { getSettings } from '@/lib/settings';
@@ -36,8 +39,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a className="skip" href="#main">Skip to content</a>
       <SiteHeader siteName={s.site_name} groups={groups} items={items} />
       {children}
-      <AdSlot place="footer" />
+      <FooterAd><AdSlot place="footer" /></FooterAd>
       <SiteFooter siteName={s.site_name} groups={groups} popular={popular} />
+      {s.float_banner === '1' && <FloatingStrip items={stripItems(popular.map((t) => ({ label: t.name, href: t.path })), s.float_promos)} />}
       <ConsentBanner enabled={s.consent_banner === '1'} gaId={s.ga_id} adsId={client} gtmId={s.gtm_id} pixelId={s.meta_pixel_id} />
       <PageView />
     </div>

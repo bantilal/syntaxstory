@@ -13,6 +13,7 @@ import { isComponentKey } from '@/collections/admin';
 import { sendMail, testMail } from '@/lib/mail';
 import { setConfig } from '@/lib/config-store';
 import { noticeEmail, otpEmail, type NoticeKind } from '@/lib/mail-template';
+import { parsePromos } from '@/lib/float-promos';
 import { issueCode, useCode } from '@/lib/auth-code';
 import { SITE_URL } from '@/lib/seo';
 import { DEVICES, FORMATS, PLACES, isSize } from '@/lib/ad-places';
@@ -447,12 +448,18 @@ export async function saveAdsConfig(f: FormData) {
     const bad = text.split('\n').filter((l) => l && !l.startsWith('#') && !/^[\w.-]+,\s*[\w-]+,\s*(DIRECT|RESELLER)(,\s*\w+)?$/i.test(l.trim()));
     if (bad.length) back('/admin/ads/', '', `ads.txt line is not valid: ${bad[0]}`);
     await setSetting('ads_txt', text);
+  } else if (f.has('float_promos')) {
+    const text = long(f, 'float_promos').trim().slice(0, 2000);
+    const { bad } = parsePromos(text);
+    if (bad.length) back('/admin/ads/', '', `Write each advert as "Text | https://address". Check: ${bad[0].slice(0, 80)}`);
+    await setSetting('float_banner', f.get('float_banner') === 'on' ? '1' : '0');
+    await setSetting('float_promos', text);
   } else {
     await setSetting('consent_banner', f.get('consent_banner') === 'on' ? '1' : '0');
     await setSetting('max_ads', String(Math.min(10, Math.max(0, int(f, 'max_ads')))));
   }
   bust();
-  await audit(user.id, 'ads', 'Updated ads settings', f.has('ads_txt') ? 'ads.txt' : 'Consent and rules');
+  await audit(user.id, 'ads', 'Updated ads settings', f.has('ads_txt') ? 'ads.txt' : f.has('float_promos') ? 'Bottom strip' : 'Consent and rules');
   back('/admin/ads/', 'Saved.');
 }
 

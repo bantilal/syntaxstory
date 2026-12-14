@@ -1,3 +1,5 @@
+// Old: was loading.tsx. Switched off on 14 Dec 2026: with it, the server HTML of every page showed only this
+// skeleton inside <main>, so crawlers that do not run JavaScript (ad review bots) saw an empty page.
 // Shown at once while the next page loads, so a click always gives instant feedback.
 export default function Loading() {
   return (

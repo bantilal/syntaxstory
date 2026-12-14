@@ -4,7 +4,7 @@ import { BRAND_KEYWORDS, HOME_DESCRIPTION, HOME_TITLE } from '../collections/seo
 
 export const DEFAULTS = {
   site_name: 'QuickToolBox', tagline: 'Free online tools that just work', contact_email: 'contact@syntaxstory.in',
-  ga_id: '', adsense_id: '', ads_txt: '', max_ads: '6', consent_banner: '1', admin_dark: '0', reduce_effects: '0',
+  ga_id: '', adsense_id: '', ads_txt: '', max_ads: '6', consent_banner: '1', float_banner: '1', float_promos: '', admin_dark: '0', reduce_effects: '0',
   search_verification: 'Mrw0SR2L5IWjjqw2H4k_iHUx3o-UKhkyAJhrm5G8D44', bing_verification: '', gtm_id: '', meta_pixel_id: '',
   seo_keywords: BRAND_KEYWORDS, home_title: HOME_TITLE, home_description: HOME_DESCRIPTION,
   author_name: 'Editorial team', ad_earnings: '',

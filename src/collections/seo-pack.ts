@@ -3,8 +3,9 @@
 // Bump SEO_PACK_VERSION when this file adds new content, so it runs once more.
 import type { Query } from '../lib/db';
 import { GUIDES, POST_TAGS } from './guides-pack';
+import { NEWS } from './news-pack';
 
-const SEO_PACK_VERSION = 'v5';
+const SEO_PACK_VERSION = 'v6';
 
 /** Old default keyword list; a saved value equal to it (or empty) is replaced by the new one. */
 const OLD_KEYWORDS = 'QuickToolBox, QuickToolBox by NumSkillz, NumSkillz, numskillz.in, free online tools, QR code generator, QR code designer, link in bio page, PDF to JPG, image to PDF, image converter, currency converter, EMI calculator, SIP calculator, GST calculator, online calculators India';
@@ -573,7 +574,7 @@ export async function ensureSeoPack(q: Query) {
   for (const t of await q('select id, slug from tools')) ids[t.slug] = t.id;
   const posted = new Set((await q('select slug from posts')).map((r) => r.slug));
   let age = 0;
-  for (const p of [...POSTS, ...GUIDES]) {
+  for (const p of [...POSTS, ...GUIDES, ...NEWS]) {
     if (posted.has(p.slug)) continue;
     const [row] = await q(
       "insert into posts (title,slug,category,tool_id,excerpt,body,tags,seo_title,seo_description,status,author,updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'live','NumSkillz team', now() - make_interval(mins => $10)) returning id",
