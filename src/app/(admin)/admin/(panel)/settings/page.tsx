@@ -7,8 +7,8 @@ import { getConfig } from '@/lib/config-store';
 import { mailSetup } from '@/lib/mail';
 import { adsClient } from '@/lib/ads';
 
-const TABS = ['general', 'seo', 'analytics', 'ads', 'email', 'policies', 'appearance', 'backups'];
-const LABEL: Record<string, string> = { seo: 'SEO', analytics: 'Analytics and marketing', email: 'Email' };
+const TABS = ['general', 'seo', 'analytics', 'ads', 'app', 'email', 'policies', 'appearance', 'backups'];
+const LABEL: Record<string, string> = { seo: 'SEO', analytics: 'Analytics and marketing', email: 'Email', app: 'Android app' };
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const me = await requireUser('settings');
   const raw = (await searchParams).tab ?? '', tab = TABS.includes(raw) ? raw : 'general';
@@ -100,6 +100,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {tab === 'ads' && <>
               <div className="field"><label htmlFor="adsense_id">AdSense publisher ID</label><input id="adsense_id" name="adsense_id" className="input" placeholder={s.adsense_id ? `ca-pub-••••••••${s.adsense_id.slice(-4)}` : 'ca-pub-...'} autoComplete="off" /><span className="small muted">Never shown in full. Leave empty to keep the saved ID. This wins over ADSENSE_CLIENT. Now in use: {adsClient(s.adsense_id) ? `ca-pub-••••${adsClient(s.adsense_id).slice(-4)}` : 'none'}. Ad units are in Admin, Ads.</span></div>
               {s.adsense_id && <label className="toggle-row"><span>Remove the saved ID</span><input type="checkbox" className="checkbox" name="clear_adsense" /></label>}
+            </>}
+            {tab === 'app' && <>
+              {field('app_apk_url', 'APK download link (https)', 'https://github.com/bantilal/syntaxstory/releases/download/v1.0.0/QuickToolBox.apk')}
+              {field('app_version', 'Version shown on the download page', '1.0.0')}
+              {field('app_playstore_url', 'Google Play link (after the app is published there)', 'https://play.google.com/store/apps/details?id=in.numskillz.quicktoolbox')}
+              <p className="small muted">The page /app/ shows these. Leave the APK link empty to show "coming soon".</p>
             </>}
             {tab === 'policies' && <>{field('page_about', 'About text', '', true)}{field('page_privacy', 'Privacy Policy (use ## for headings)', '', true)}{field('page_terms', 'Terms', '', true)}{field('page_disclaimer', 'Disclaimer', '', true)}</>}
             {tab === 'appearance' && <>{toggle('admin_dark', 'Dark theme in admin')}{toggle('reduce_effects', 'Reduce effects on the public site')}</>}
