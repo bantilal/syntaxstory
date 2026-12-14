@@ -47,10 +47,10 @@ export default function SiteHeader({ siteName, groups, items }: { siteName: stri
                   {g.tools.slice(0, 4).map((t) => <Link key={t.path} href={t.path}>{t.name}</Link>)}
                 </div>
               ))}
-              <div className="mega-foot"><span className="muted">Free, no sign-up. Files stay on your device.</span><Link href="/search/" className="btn sm primary">See all tools <Icon name="right" size={14} /></Link></div>
+              <div className="mega-foot"><span className="muted">Free, no sign-up. Files stay on your device.</span><span className="mega-actions"><Link href="/blog/" className="btn sm"><Icon name="book" size={14} /> Read blogs</Link><Link href="/search/" className="btn sm primary">See all tools <Icon name="right" size={14} /></Link></span></div>
             </div>
           </details>
-          {items.map((i) => <Link key={i.path} href={i.path} aria-current={path.startsWith(i.path) ? 'page' : undefined}>{i.name}</Link>)}
+          {items.map((i) => <Link key={i.path} href={i.path} aria-current={path.startsWith(i.path) ? 'page' : undefined}><span className="nav-ico"><Icon name={i.icon} size={16} /></span>{i.name}</Link>)}
         </nav>
         <div className="header-actions">
           <Link href="/search/" className="btn iconbtn" aria-label="Search tools"><Icon name="search" /></Link>

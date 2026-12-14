@@ -90,6 +90,12 @@ export default async function Home() {
         <div className="tool-grid pop-grid">{popular.map((t) => <ToolCard key={t.id} tool={t} />)}</div>
       </section>
 
+      {posts.length > 0 && (
+        <section className="section" aria-labelledby="guides-h">
+          <div className="sec-title"><div><span className="kicker">Blogs</span><h2 id="guides-h">Latest blogs</h2></div><Link className="btn sm" href="/blog/">All blogs <Icon name="right" size={14} /></Link></div>
+          <div className="grid guide-grid">{posts.slice(0, 6).map((p) => <GuideCard key={p.id} post={p} />)}</div>
+        </section>
+      )}
       <section className="section band" aria-label="Link page and QR code">
         <div>
           <span className="kicker">New · Link page</span>
@@ -119,12 +125,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {posts.length > 0 && (
-        <section className="section" aria-labelledby="guides-h">
-          <div className="sec-title"><div><span className="kicker">Learn</span><h2 id="guides-h">Latest guides</h2></div><Link className="btn sm" href="/blog/">All guides <Icon name="right" size={14} /></Link></div>
-          <div className="grid guide-grid">{posts.slice(0, 3).map((p) => <GuideCard key={p.id} post={p} />)}</div>
-        </section>
-      )}
       <AdSlot place="home-bottom" />
       <FAQ items={faqs} />
     </main>

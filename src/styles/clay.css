@@ -441,3 +441,9 @@ html:has(.hubpage) { background:var(--page); } /* link pages have no dark footer
 .pb-ask { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 14px; }
 .pb-mini-in { --hub:#0B6E8A; }
 .pb-mini-in .pv { min-height:592px; padding:20px 14px; }
+/* 14 Dec 2026: the Tools menu opens in the middle of the page (not under its button), and nav links have icons. */
+.nav-menu { position:static; }
+.mega { top:calc(100% + 8px); max-height:calc(100dvh - 110px); overflow-y:auto; }
+.mega-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.header .nav a .nav-ico { display:inline-flex; margin-right:6px; vertical-align:-3px; opacity:.75; }
+@media (max-width:1100px) { .header .nav a .nav-ico { display:none; } }

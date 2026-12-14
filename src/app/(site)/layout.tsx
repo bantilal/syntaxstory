@@ -29,7 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const [cats, s, tools] = await Promise.all([getCategories(), getSettings(), getTools()]);
   const live = tools.filter((t) => t.status === 'live');
   const groups = cats.map((c) => ({ name: c.name, path: `/${c.slug}/`, icon: c.icon, tone: toneOf(c.slug), tools: live.filter((t) => t.category_id === c.id).map((t) => ({ name: t.name, path: toolPath(t) })) }));
-  const items = [{ name: 'Link page', path: '/qr-code/link-hub/', icon: 'qr' }, { name: 'Guides', path: '/blog/', icon: 'book' }, { name: 'About', path: '/about/', icon: 'layers' }];
+  const items = [{ name: 'Link page', path: '/qr-code/link-hub/', icon: 'qr' }, { name: 'Blogs', path: '/blog/', icon: 'book' }, { name: 'About', path: '/about/', icon: 'layers' }];
   const popular = ['qr-code-generator', 'compress-image', 'pdf-to-jpg', 'merge-pdf', 'emi-calculator', 'photo-signature-resizer'].map((x) => live.find((t) => t.slug === x)).filter(Boolean).map((t) => ({ name: t!.name, path: toolPath(t!) }));
   const client = adsClient(s.adsense_id);
   return (
@@ -41,7 +41,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {children}
       <FooterAd><AdSlot place="footer" /></FooterAd>
       <SiteFooter siteName={s.site_name} groups={groups} popular={popular} />
-      {s.float_banner === '1' && <FloatingStrip items={stripItems(popular.map((t) => ({ label: t.name, href: t.path })), s.float_promos)} />}
+      {s.float_banner === '1' && <FloatingStrip items={stripItems([{ label: 'Read our blogs', href: '/blog/' }, ...popular.map((t) => ({ label: t.name, href: t.path }))], s.float_promos)} />}
       <ConsentBanner enabled={s.consent_banner === '1'} gaId={s.ga_id} adsId={client} gtmId={s.gtm_id} pixelId={s.meta_pixel_id} />
       <PageView />
     </div>
