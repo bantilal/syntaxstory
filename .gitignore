@@ -8,3 +8,7 @@ next-env.d.ts
 tests/e2e/test-account.local.json
 AGENTS.md
 .env.netlify
+
+# The Android app has its own repository, and built app files are never committed
+android-app/
+apk/

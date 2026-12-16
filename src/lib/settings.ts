@@ -9,7 +9,7 @@ export const DEFAULTS = {
   seo_keywords: BRAND_KEYWORDS, home_title: HOME_TITLE, home_description: HOME_DESCRIPTION,
   author_name: 'Editorial team', ad_earnings: '',
   // Android app download (Admin, Settings, App)
-  app_apk_url: '', app_version: '', app_playstore_url: '',
+  app_apk_url: '', app_version: '', app_playstore_url: '', app_min_version: '', app_update_notes: '',
   page_about: 'Free tools made to be fast, clear and private. Built and checked by a real person.',
   page_privacy: `## Data we collect\nOur tools run in your browser. Files you choose are not uploaded. We count page views without identifying you. If you use the contact form, we store your name, email and message so we can reply.\n\n## Cookies\nWe set analytics or advertising cookies only if you accept them in the privacy banner.\n\n## Ads\nWhen ads are enabled, Google and its partners may use cookies to show ads, only with your consent.\n\n## Your rights\nWrite to us to ask for a copy or deletion of your message data.`,
   page_terms: `## Use of the tools\nThe tools are provided free, as they are, without any warranty.\n\n## Acceptable use\nDo not misuse the site or try to disrupt it.\n\n## Changes\nThese terms may be updated. The date above shows the latest version.`,

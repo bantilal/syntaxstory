@@ -567,7 +567,7 @@ export async function saveSettings(f: FormData) {
   const FIELDS: Record<string, (keyof Settings)[]> = {
     general: ['site_name', 'tagline', 'contact_email', 'author_name'], analytics: ['ga_id', 'gtm_id', 'meta_pixel_id', 'ad_earnings'],
     seo: ['home_title', 'home_description', 'seo_keywords', 'search_verification', 'bing_verification'],
-    ads: ['adsense_id'], app: ['app_apk_url', 'app_version', 'app_playstore_url'], policies: ['page_about', 'page_privacy', 'page_terms', 'page_disclaimer'], appearance: [],
+    ads: ['adsense_id'], app: ['app_apk_url', 'app_version', 'app_playstore_url', 'app_min_version', 'app_update_notes'], policies: ['page_about', 'page_privacy', 'page_terms', 'page_disclaimer'], appearance: [],
   };
   if (!(tab in FIELDS)) back('/admin/settings/', '', 'Unknown tab.');
   const here = `/admin/settings/?tab=${tab}`;

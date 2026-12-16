@@ -105,6 +105,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {field('app_apk_url', 'APK download link (https)', 'https://github.com/bantilal/syntaxstory/releases/download/v1.0.0/QuickToolBox.apk')}
               {field('app_version', 'Version shown on the download page', '1.0.0')}
               {field('app_playstore_url', 'Google Play link (after the app is published there)', 'https://play.google.com/store/apps/details?id=in.numskillz.quicktoolbox')}
+              {field('app_min_version', 'Oldest version still allowed (users below it must update)', '')}
+              {field('app_update_notes', 'What is new (shown in the update message)', 'New tools and fixes')}
               <p className="small muted">The page /app/ shows these. Leave the APK link empty to show "coming soon".</p>
             </>}
             {tab === 'policies' && <>{field('page_about', 'About text', '', true)}{field('page_privacy', 'Privacy Policy (use ## for headings)', '', true)}{field('page_terms', 'Terms', '', true)}{field('page_disclaimer', 'Disclaimer', '', true)}</>}
