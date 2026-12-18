@@ -16,6 +16,7 @@ import { getSettings } from '@/lib/settings';
 import { pageMeta, toolKeywords } from '@/lib/seo';
 import { appSchema, breadcrumbSchema } from '@/lib/schema';
 import { markdown } from '@/lib/markdown';
+import { wordCount } from '@/lib/ad-policy';
 import { date, inr } from '@/lib/format';
 
 type Props = { params: Promise<{ category: string; tool: string }> };
@@ -44,6 +45,7 @@ export default async function ToolPage(props: Props) {
   const example = tool.component_key === 'emi' ? byYear(schedule(500000, 8.5, 60)).slice(0, 3) : null;
   const guides = (await getPosts()).filter((p) => p.tool_id === tool.id || p.category.toLowerCase() === tool.category_name.toLowerCase()).slice(0, 3);
   const tone = toneOf(tool.category_slug);
+  const words = wordCount(tool.guide_body || '') + wordCount(tool.formula_text || '');
   return (
     <main id="main" className="container">
       <ToolVisit name={tool.name} path={toolPath(tool)} icon={tool.icon} tone={tone} />
@@ -63,7 +65,7 @@ export default async function ToolPage(props: Props) {
         <div className="tool-main">
           <ToolRunner componentKey={tool.component_key} presets={presets} />
           {tool.formula_text && <section className="card section"><h2 style={{ fontSize: 18 }}>How it works</h2><p className="muted" style={{ margin: 0 }}>{tool.formula_text}</p></section>}
-          <AdSlot place="tool-middle" />
+          <AdSlot place="tool-middle" words={words} />
           {(example || tool.guide_body) && (
             <section className="card section">
               {example && (
@@ -80,7 +82,7 @@ export default async function ToolPage(props: Props) {
               <p className="small muted" style={{ margin: 0 }}>Last updated {date(tool.updated_at)}</p>
             </section>
           )}
-          <AdSlot place="tool-bottom" />
+          <AdSlot place="tool-bottom" words={words} />
           <FAQ items={faqs} />
         </div>
         <aside className="tool-aside" aria-label="More tools">

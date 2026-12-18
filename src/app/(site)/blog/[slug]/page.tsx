@@ -13,6 +13,7 @@ import { articleSchema } from '@/lib/schema';
 import { splitKeywords } from '@/lib/seo';
 import { markdown, headings } from '@/lib/markdown';
 import { date } from '@/lib/format';
+import { wordCount } from '@/lib/ad-policy';
 
 import { toneOf } from '@/lib/tone';
 type Props = { params: Promise<{ slug: string }> };
@@ -35,6 +36,7 @@ export default async function Article(props: Props) {
   const tool = tools.find((t) => t.id === p.tool_id && t.status === 'live');
   const toc = headings(p.body);
   const author = p.author || 'Editorial team';
+  const words = wordCount(p.body);
   return (
     <main id="main" className="container narrow">
       <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/blog/' }, { name: p.title, path: `/blog/${p.slug}/` }]} />
@@ -43,9 +45,9 @@ export default async function Article(props: Props) {
         <div className="actions small muted"><span className="avatar" aria-hidden="true">{author.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>By {author} · Updated {date(p.updated_at)} · {readMinutes(p.body)} min read</div>
         {toc.length > 1 && <nav className="card toc section" aria-label="On this page"><div className="label">ON THIS PAGE</div>{toc.map((h, i) => <div key={h.id}><a href={`#${h.id}`} style={{ color: 'var(--text)' }}>{i + 1}. {h.text}</a></div>)}</nav>}
         <AdSlot place="guide-top" />
-        {(() => { const [a, b] = splitMiddle(markdown(p.body)); return (<><div className="prose section" dangerouslySetInnerHTML={{ __html: a }} />{b && <><AdSlot place="guide-inline" /><div className="prose" dangerouslySetInnerHTML={{ __html: b }} /></>}{!b && <AdSlot place="guide-inline" />}</>); })()}
+        {(() => { const [a, b] = splitMiddle(markdown(p.body)); return (<><div className="prose section" dangerouslySetInnerHTML={{ __html: a }} />{b && <><AdSlot place="guide-inline" words={words} /><div className="prose" dangerouslySetInnerHTML={{ __html: b }} /></>}{!b && <AdSlot place="guide-inline" words={words} />}</>); })()}
       </article>
-      <AdSlot place="guide-bottom" />
+      <AdSlot place="guide-bottom" words={words} />
       {tool && <div className="row section try-tool"><span className="iconwell" data-tone={toneOf(tool.category_slug)}><Icon name={tool.icon} /></span><span className="grow">Try the {tool.name}<small>Use your own numbers</small></span><Link className="btn primary sm" href={toolPath(tool)}>Open tool <Icon name="right" size={14} /></Link></div>}
       <FAQ items={faqs} title="FAQ" />
       <JsonLd data={articleSchema({ ...p, author })} />

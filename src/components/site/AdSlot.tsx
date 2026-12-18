@@ -5,6 +5,7 @@ import { q } from '@/lib/db';
 import { memo } from '@/lib/cache';
 import { getSettings } from '@/lib/settings';
 import { adsClient } from '@/lib/ads';
+import { adAllowed } from '@/lib/ad-policy';
 
 export type SlotRow = { id: number; code: string; size: string; mobile_size: string; adsense_slot_id: string; format: string; device: string; layout_key: string; placement: string };
 export const loadSlots = () => memo('ad-slots', () => q<SlotRow>('select * from ad_slots where is_enabled and placement <> \'\' order by id'));
@@ -15,7 +16,9 @@ export function unitStyle(slot: Pick<SlotRow, 'size' | 'mobile_size'>) {
   return { '--w': `${w}px`, '--h': `${h}px`, '--mw': `${mw}px`, '--mh': `${mh}px` } as React.CSSProperties;
 }
 
-export default async function AdSlot({ place }: { place: string }) {
+export default async function AdSlot({ place, words }: { place: string; words?: number }) {
+  // Ads only on pages with enough own text (see lib/ad-policy.ts).
+  if (!adAllowed(place, words)) return null;
   const slots = (await loadSlots()).filter((x) => x.placement === place);
   if (!slots.length) return null;
   const s = await getSettings();
